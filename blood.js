@@ -1,7 +1,7 @@
 // Toofan Nagar: action-film blood. Drops fly and land as wet marks that dry, pools spread slowly, faces and shirts stain.
 // The menu switch turns all of it off, and the choice is remembered.
 const Blood = (() => {
-  const small = ASSETS.small, ND = small ? 90 : 260, NS = small ? 90 : 260, R = (a, b) => a + Math.random() * (b - a), KEY = 'toofan-blood';
+  const small = ASSETS.low, ND = small ? 90 : 260, NS = small ? 90 : 260, R = (a, b) => a + Math.random() * (b - a), KEY = 'toofan-blood';
   const drops = [], marks = [], M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), U = new THREE.Vector3(0, 1, 0), S = new THREE.Vector3(), W = new THREE.Vector3();
   let on = true; try { on = localStorage.getItem(KEY) !== 'off'; } catch (e) { }
   const dm = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 7, 5), new THREE.MeshStandardMaterial({ color: new THREE.Color(.16, .004, .005), roughness: .12 }), ND); dm.frustumCulled = false; dm.count = 0; scene.add(dm);

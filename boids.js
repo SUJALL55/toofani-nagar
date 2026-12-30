@@ -56,7 +56,7 @@ class Flock {
     }); _e.order = 'XYZ'; this.mesh.instanceMatrix.needsUpdate = true; this.fl.needsUpdate = true;
   }
 }
-const few = ASSETS.small ? .45 : 1, count = n => Math.round(n * few);
+const few = ASSETS.low ? .45 : 1, count = n => Math.round(n * few);
 const Birds = {
   pigeons: new Flock({ n: count(130), geo: birdGeo('#7f8794', '#9aa3ae', '#4a5261', '#d9a08a'), x: bc(2), z: bc(2) + 4, spots: [bc(2) - 13, bc(2) + 13, bc(2) + 12, bc(2) + 20], lo: 15, hi: 27, roam: 26, size: 1.35 }),
   parakeets: new Flock({ n: count(100), geo: birdGeo('#4fae3c', '#3d9636', '#8fd05a', '#d8321f'), x: bc(3) + 30, z: bc(3) + 30, lo: 8, hi: 17, roam: 30, max: 13, min: 7, sep: 1.9, loose: 6, view: 6.5, size: 1.3 }),
