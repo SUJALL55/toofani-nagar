@@ -94,7 +94,7 @@ function hurt(n, sx, sz) { if (G.mode !== 'play') return; BC.on = 0; P.hp -= n; 
 function end(a, b, pl, cut, fee = 0) { if (G.mode !== 'play') return; if (P.car) leave(true); failJob(); G.fare = null; big(a, b, 4); Snd.fx('fail'); G.mode = 'down'; setDown = 2.6; after = () => { cash(-G.money * cut - fee); clearHeat(); for (const p of peds.filter(p => p.role === 'cop')) removePed(p); for (const c of cars.filter(c => c.mode === 'cop')) removeCar(c); Object.assign(P, { x: pl[0], z: pl[1] + 4, y: 0, hp: 100, h: 0, bust: 0 }); G.yaw = Math.PI; hero.g.rotation.x = 0; G.mode = 'play'; }; }
 let setDown = 0, after = null;
 function carHurt(c, n) {
-  if (c.hp <= 0 || c.mode === 'traffic' && n < 6) return; c.hp -= n; if (c.hp > 0) return; c.hp = 0; c.body.material = blackMat; c.lights.visible = false; Snd.fx('boom'); puff(c.x, 1, c.z, '#ff9b2e', 26, 11, .7, .9); puff(c.x, 1.4, c.z, '#ffe08a', 12, 7, .5, .6); puff(c.x, 2, c.z, '#3a3038', 16, 4, 1.1, 1.8); flash.position.set(c.x, 3, c.z); flash.intensity = 5; G.shake = Math.max(0, 1 - hyp(c.x - P.x, c.z - P.z) / 40); Birds.scare(c.x, c.z, 60); c.vx *= .3; c.vz *= .3; c.dead = 14; scare(c.x, c.z, 30);
+  if (c.hp <= 0 || c.mode === 'traffic' && n < 6) return; c.hp -= n; if (c.hp > 0) return; c.hp = 0; c.body.material = blackMat; c.lights.visible = false; Snd.fx('boom'); puff(c.x, 1, c.z, '#ff9b2e', 26, 11, .7, .9); puff(c.x, 1.4, c.z, '#ffe08a', 12, 7, .5, .6); puff(c.x, 2, c.z, '#3a3038', 16, 4, 1.1, 1.8); flash.position.set(c.x, 3, c.z); flash.intensity = 5; Crash.boom(c.x, 1.1, c.z, '#' + (c.body.userData.tint ? c.body.userData.tint.clone().convertLinearToSRGB().getHexString() : '777777')); FX.shock(c.x, 1.2, c.z); G.shake = Math.max(0, 1 - hyp(c.x - P.x, c.z - P.z) / 40); Birds.scare(c.x, c.z, 60); c.vx *= .3; c.vz *= .3; c.dead = 14; scare(c.x, c.z, 30);
   if (c.boss) { c.boss = false; return; } if (c.rider) c.rider.g.visible = false; if (P.car === c) { leave(true); hurt(45); } else { c.mode = 'idle'; if (near(c.x, c.z, 5)) hurt(35); } for (const p of peds) if (hyp(p.x - c.x, p.z - c.z) < 5.5) knock(p, p.x - c.x, p.z - c.z, 40, 7, 'boom');
 }
 function knock(p, dx, dz, dmg, sp = 4, how) {
@@ -102,7 +102,7 @@ function knock(p, dx, dz, dmg, sp = 4, how) {
   RAG.fall(p, how && how.call ? how : RAG.shove(dx, dz, sp * .8, how === 'car' ? 1.2 + sp * .22 : how === 'boom' ? 4.5 : .9, how === 'car')); if (how === 'car') { Blood.hit(p.x, p.g.position.y + 1.1, p.z, dx, dz, 2.5); Blood.stain(p, .55); } if (p.hp <= 0 && was) p.bleed = 1.3;
 }
 function onCrash(a, b, v, x, z) {
-  const mine = a === P.car || b === P.car, o = a === P.car ? b : a; if (near(x, z, 40)) { Snd.fx('crash', v / 14); puff(x, .9, z, '#ffd23f', Math.min(12, v | 0), 5, .13, .5, 12); }
+  const mine = a === P.car || b === P.car, o = a === P.car ? b : a; if (near(x, z, 40)) { Snd.fx('crash', v / 14); const nx = b.x - a.x, nz = b.z - a.z; Crash.hit(x, .62, z, nz * (Math.random() < .5 ? 1 : -1), nx * (Math.random() < .5 ? 1 : -1), (a.vx + b.vx) * .5, (a.vz + b.vz) * .5, v, '#' + (o.body.userData.tint ? o.body.userData.tint.clone().convertLinearToSRGB().getHexString() : '999999')); if (v > 7) { flash.position.set(x, 1, z); flash.intensity = Math.max(flash.intensity, Math.min(2.2, v * .11)); } }
   for (const c of [a, b]) if (c.mode === 'traffic' && !c.boss) { c.stun = Math.max(c.stun, .9); c.panic = mine ? 5 : 0; }
   if (mine) { G.shake = Math.max(G.shake, Math.min(.6, v * .03)); carHurt(P.car, v * (o.boss ? .45 : .8)); if (o.boss) carHurt(o, v * 2.6); else carHurt(o, v * 1.1); if (o.mode === 'cop') crime(.5); else if (o.mode === 'traffic' && v > 10) crime(.25, 'That was somebody\'s car.'); if (v > 13) hurt(v * .4); }
 }
@@ -223,7 +223,7 @@ let padT = 0; function pads(dt) {
 function updatePlayer(dt) {
   P.cd -= dt; P.hurt -= dt; if (P.hurt < 0 && P.hp < 50) P.hp += dt * 4; const c = P.car;
   if (c) {
-    const thr = clamp((K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0) - stick.y * 1.3, -1, 1), st = clamp((K.KeyA || K.ArrowLeft ? 1 : 0) - (K.KeyD || K.ArrowRight ? 1 : 0) - stick.x * 1.1, -1, 1); drive(c, thr, st, K.Space, dt); const hit = carWalls(c); if (hit > 5) { Snd.fx('crash', hit / 16); G.shake = Math.min(.5, hit * .025); puff(c.x + Math.sin(c.h) * c.t.len / 2, .8, c.z + Math.cos(c.h) * c.t.len / 2, '#ffd23f', 6, 4, .12, .5, 10); carHurt(c, hit * .7); if (hit > 14) hurt((hit - 10) * 1.2); if (!P.car) return; }
+    const thr = clamp((K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0) - stick.y * 1.3, -1, 1), st = clamp((K.KeyA || K.ArrowLeft ? 1 : 0) - (K.KeyD || K.ArrowRight ? 1 : 0) - stick.x * 1.1, -1, 1); drive(c, thr, st, K.Space, dt); const hit = carWalls(c); if (hit > .05 && c.wall && c.type !== 'scooter' && hyp(c.wall.vx, c.wall.vz) > 5) { Crash.scrape(c.wall.x, .5, c.wall.z, c.wall.nx, c.wall.nz, c.wall.vx, c.wall.vz, dt); if (Math.random() < dt * 9) Snd.fx('crash', .12); } if (hit > 5) { Snd.fx('crash', hit / 16); G.shake = Math.min(.5, hit * .025); const w = c.wall; Crash.hit(w.x, .6, w.z, w.nx, w.nz, w.vx, w.vz, hit * 1.15, '#' + c.body.userData.tint.clone().convertLinearToSRGB().getHexString()); if (hit > 8) { flash.position.set(w.x, 1, w.z); flash.intensity = Math.max(flash.intensity, Math.min(2, hit * .10)); } carHurt(c, hit * .7); if (hit > 14) hurt((hit - 10) * 1.2); if (!P.car) return; }
     if (Math.abs(c.slip) > 3.5) for (const o of [-1, 1]) if (Math.random() < dt * 34) Smoke.tyre(c.x - Math.sin(c.h) * c.t.len * .36 + Math.cos(c.h) * o * c.t.w * .4, c.z - Math.cos(c.h) * c.t.len * .36 - Math.sin(c.h) * o * c.t.w * .4, c.vx, c.vz, G.wet > .4); P.x = c.x; P.z = c.z;
     for (const p of peds) if (!p.down) { const dx = p.x - c.x, dz = p.z - c.z, f = dx * Math.sin(c.h) + dz * Math.cos(c.h), l = dx * Math.cos(c.h) - dz * Math.sin(c.h); if (Math.abs(f) < c.t.len / 2 + .3 && Math.abs(l) < c.t.w / 2 + .3) { const v = hyp(c.vx, c.vz); if (v > 5) { knock(p, c.vx + (Math.random() - .5) * 4, c.vz + (Math.random() - .5) * 4, v * 3, Math.min(14, v * .8), 'car'); Snd.fx('punch'); if (p.role === 'civ') { crime(1, 'You hit someone.'); scare(p.x, p.z, 16); } if (p.role === 'cop') crime(2); } else { const s = Math.sign(l) || 1; p.x += Math.cos(c.h) * s * .12; p.z -= Math.sin(c.h) * s * .12; } } else if (p.role === 'civ' && f > 0 && f < c.v * .8 && Math.abs(l) < 1.8 && c.v > 7) { p.flee = 1; p.fx = p.x - Math.cos(c.h) * (l > 0 ? 1 : -1); p.fz = p.z + Math.sin(c.h) * (l > 0 ? 1 : -1); } }
   } else {
@@ -238,7 +238,7 @@ function updatePlayer(dt) {
 function updateCars(dt) {
   for (const c of [...cars]) {
     if (c.gone) continue; const d = hyp(c.x - P.x, c.z - P.z);
-    if (c.hp <= 0) { drive(c, 0, 0, 1, dt); if (d < 170) Smoke.wreck(c.x + Math.sin(c.h) * c.t.len * .25, 1.15, c.z + Math.cos(c.h) * c.t.len * .25, dt, clamp(c.dead / 4, .15, 1)); c.dead -= dt; if (c.dead < 0 && c !== P.car && !(G.job && G.job.own.includes(c))) { const t = c.mode === 'traffic'; removeCar(c); if (t || cars.length < 24) placeTraffic(spawnCar(pick(MIX), 0, 0, 0, 'traffic'), 90); } }
+    if (c.hp <= 0) { drive(c, 0, 0, 1, dt); if (d < 170) FX.haze(c.x + Math.sin(c.h) * c.t.len * .25, 2.3, c.z + Math.cos(c.h) * c.t.len * .25, 1.9, clamp(c.dead / 5, .2, 1)), Math.random() < dt * 14 && Crash.burst(c.x + Math.random() - .5, 1.4, c.z + Math.random() - .5, null, 1, 2.6, 2.4, -1.6, .007), Smoke.wreck(c.x + Math.sin(c.h) * c.t.len * .25, 1.15, c.z + Math.cos(c.h) * c.t.len * .25, dt, clamp(c.dead / 4, .15, 1)); c.dead -= dt; if (c.dead < 0 && c !== P.car && !(G.job && G.job.own.includes(c))) { const t = c.mode === 'traffic'; removeCar(c); if (t || cars.length < 24) placeTraffic(spawnCar(pick(MIX), 0, 0, 0, 'traffic'), 90); } }
     else if (c.stun > 0) { c.stun -= dt; drive(c, 0, 0, 1, dt); c.v = Math.max(0, c.v); }
     else if (c.mode === 'traffic') { traffic(c, dt); if (d > 165 && !c.boss) { placeTraffic(c, 85); } else if (c.stuck > 3.4 && d > 70 && !c.boss) placeTraffic(c, 85); }
     else if (c.mode === 'cop') copDrive(c, dt);
@@ -371,6 +371,7 @@ function updateFolk(dt) { for (const p of folk) { p.g.visible = near(p.x, p.z, 1
 
 // ---------- birds: what scares them, and a camera that rides along ----------
 function updateBirds(dt) {
+  Birds.eye = cam.position;
   const T = [{ x: P.x, z: P.z, r: P.car ? 4 + Math.abs(P.car.v) * .5 : P.sp > 6 ? 6.5 : P.sp > 1 ? 3 : 1.2 }]; for (const c of cars) if (c !== P.car && Math.abs(c.v) > 3 && hyp(c.x - Birds.pigeons.x, c.z - Birds.pigeons.z) < 45) T.push({ x: c.x, z: c.z, r: 3.5 }); Birds.update(dt, T);
   if (Birds.pigeons.rose) { Birds.pigeons.rose = false; const d = hyp(P.x - Birds.pigeons.x, P.z - Birds.pigeons.z); if (d < 50 && G.mode === 'play') Snd.fx('flock', 1 - d / 60); }
 }
@@ -380,7 +381,7 @@ function birdCam(dt) { const f = [null, Birds.pigeons, Birds.parakeets, Birds.gu
 // ---------- draw: gather instances, then render ----------
 scene.autoUpdate = false; const bs = new THREE.Sphere(), stat = { t: 0, n: 0 };
 function draw() {
-  Blood.draw();  scene.updateMatrixWorld(); cam.updateMatrixWorld(); updateScenery(cam); CABSUN.value.copy(sun.color).multiplyScalar(sun.intensity); Batch.begin(cam); const cx = cam.position.x, cz = cam.position.z, see = (o, x, z, r) => { if (hyp(x - cx, z - cz) < 45 || frustum.intersectsSphere(bs.set(ct.set(x, 1.2, z), r))) Batch.add(o); };
+  Blood.draw(); Crash.draw(); FX.wet = cityOf(cam.position.x, cam.position.z).snow ? 0 : G.wet; FX.cam3 = cam;  scene.updateMatrixWorld(); cam.updateMatrixWorld(); updateScenery(cam); CABSUN.value.copy(sun.color).multiplyScalar(sun.intensity); Batch.begin(cam); const cx = cam.position.x, cz = cam.position.z, see = (o, x, z, r) => { if (hyp(x - cx, z - cz) < 45 || frustum.intersectsSphere(bs.set(ct.set(x, 1.2, z), r))) Batch.add(o); };
   hero.close = true; for (const c of cars) see(c.mesh, c.x, c.z, c.t.len * .6 + 1.5); for (const p of peds) if (p.g.visible) see(p.g, p.x, p.z, 2); for (const p of folk) see(p.g, p.x, p.z, 2); for (const c of cows) see(c.m, c.x, c.z, 2); if (hero.g.parent === scene) Batch.add(hero.g); Batch.end();
   if (RIG.show || BV.b) { BV.begin(); if (RIG.show) { if (hero.g.visible) BV.add(hero); for (const p of peds) if (p.g.visible && hyp(p.x - cx, p.z - cz) < 30) BV.add(p); for (const p of folk) if (near(p.x, p.z, 30)) BV.add(p); for (const c of cars) if (c.rider && c.rider.g.visible && c !== P.car && near(c.x, c.z, 30)) BV.add(c.rider); } BV.end(); }
   R.info.reset(); FX.render(scene, cam, EXPO, G.t, skyU.sun.value, skyU.glow.value, (1 - G.wet) * (1 - nightness) * .16);

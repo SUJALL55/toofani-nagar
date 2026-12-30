@@ -47,7 +47,7 @@ function carWalls(c) { // returns impact speed
   let hit = 0;
   for (const o of c.circ) {
     const s = Math.sin(c.h) * o, k = Math.cos(c.h) * o, p = { x: c.x + s, z: c.z + k }, n = pushOut(p, c.r); if (!n) continue;
-    c.x = p.x - s; c.z = p.z - k; const vn = c.vx * n[0] + c.vz * n[1]; if (vn < 0) { hit = Math.max(hit, -vn); c.vx -= n[0] * vn * 1.25; c.vz -= n[1] * vn * 1.25; c.vx *= .93; c.vz *= .93; }
+    c.x = p.x - s; c.z = p.z - k; const vn = c.vx * n[0] + c.vz * n[1]; c.wall = { x: p.x - n[0] * c.r, z: p.z - n[1] * c.r, nx: n[0], nz: n[1], vx: c.vx - n[0] * vn, vz: c.vz - n[1] * vn }; if (vn < 0) { hit = Math.max(hit, -vn); c.vx -= n[0] * vn * 1.25; c.vz -= n[1] * vn * 1.25; c.vx *= .93; c.vz *= .93; }
   }
   return hit;
 }
@@ -97,7 +97,5 @@ const cows = [];
 function spawnCow(x, z) { const m = piece('cow', srgb(COWS[cows.length % 3])); own1(m); scene.add(m); cows.push({ m, x, z, h: Math.random() * 6, t: 0, go: 0 }); }
 
 // ---------- particles ----------
-const PN = 260, pMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.6, 1), new THREE.MeshBasicMaterial({ transparent: true, opacity: .62, depthWrite: false }), PN), parts = []; pMesh.frustumCulled = false; scene.add(pMesh);
-for (let i = 0; i < PN; i++) { parts.push({ life: 0 }); pMesh.setColorAt(i, _c.set('#fff')); } let pi = 0;
-function puff(x, y, z, col, n = 1, sp = 2, size = .25, life = .8, grav = 0) { if (!grav) return Smoke.puff(x, y, z, col, n, sp, size, life); for (let i = 0; i < n; i++) { const p = parts[pi], a = Math.random() * 6.283, e = Math.random() * 2 - .6; Object.assign(p, { x, y, z, vx: Math.cos(a) * sp * Math.random(), vy: e * sp, vz: Math.sin(a) * sp * Math.random(), life: life * (.6 + Math.random() * .6), size, grav }); p.max = p.life; pMesh.setColorAt(pi, _c.set(col).convertSRGBToLinear()); pMesh.instanceColor.needsUpdate = true; pi = (pi + 1) % PN; } }
-function updateParts(dt) { Smoke.update(dt); for (let i = 0; i < PN; i++) { const p = parts[i]; if (p.life > 0) { p.life -= dt; p.vy -= p.grav * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; } const s = p.life > 0 ? p.size * (p.grav ? p.life / p.max : 1.5 - p.life / p.max * .8) : 0; _m.makeScale(s, s, s); if (s) _m.setPosition(p.x, p.y, p.z); pMesh.setMatrixAt(i, _m); } pMesh.instanceMatrix.needsUpdate = true; }
+function puff(x, y, z, col, n = 1, sp = 2, size = .25, life = .8, grav = 0) { if (!grav) Smoke.puff(x, y, z, col, n, sp, size, life); else Crash.burst(x, y, z, col, n * 3, sp, life * 1.3, grav, size * .10); }
+function updateParts(dt) { Smoke.update(dt); Crash.update(dt); }

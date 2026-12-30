@@ -55,6 +55,7 @@ vRO=(inverse(oM)*vec4(cameraPosition,1.)).xyz;`);
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(rr,.04,1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=mm;')
       .replace('#include <normal_fragment_maps>', 'if(fl==1.&&glz<.5){vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),q1=cross(sy,normal),q2=cross(normal,sx);float dt=dot(sx,q1),d1=clamp(dFdx(hh),-.25,.25)*.007,d2=clamp(dFdy(hh),-.25,.25)*.007;normal=normalize(abs(dt)*normal-sign(dt)*(d1*q1+d2*q2)*(1.-smoothstep(12.,30.,length(vViewPosition))));}')
       .replace('#include <clearcoat_normal_fragment_begin>', '#include <clearcoat_normal_fragment_begin>\n{float ff=pnt*(1.-smoothstep(2.5,8.,length(vViewPosition)));if(ff>.02){vec2 c=floor(vU*1700.);normal=normalize(normal+(fract(sin(vec3(dot(c,vec2(12.9,78.2)),dot(c,vec2(39.3,11.1)),dot(c,vec2(73.1,52.2))))*43758.5)-.5)*.085*ff);}}')
+      .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a=1.-clamp(max(pnt*.55*(1.-smoothstep(.2,.55,rr)),max(glz*.6,mm*(1.-rr)*.7)),0.,.9);')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat=(fl==1.||fl==3.)?1.-smoothstep(.42,.75,rr):fl==2.?1.:0.;');
   }; m.customProgramCacheKey = () => 'car'; return m;
 }
