@@ -4,7 +4,15 @@
 <meta charset="utf-8">
 <title>Toofan Nagar</title>
 <meta name="claude:search" content="Toofan Nagar is an original 3D open-world action driving game set in an invented seaside Indian city. Walk, drive auto-rickshaws, scooters, taxis, painted trucks and buses, play six story missions, run auto fares, collect kites and outrun the police. Realistic look with scanned surfaces, sculpted vehicles and lifelike people, with day, night and rain, plus a showroom for turning its 3D models around. Sandbox crime-comedy game, keyboard or touch.">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2b0f33">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Toofan Nagar">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Modak&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -15,10 +23,18 @@
   <canvas id="mini" width="200" height="200" aria-label="Minimap"></canvas>
   <div id="stats2" hidden></div><div id="goal"></div><div id="hint"></div><div id="ride"></div><div id="bust"><span>Getting caught</span><i></i></div>
   <div id="big"></div>
-  <div id="touch"><div id="stick"><i></i></div><div id="pads"><button data-k="KeyE">Enter</button><button data-k="KeyF">Punch</button><button data-k="KeyX">Takedown</button><button data-k="KeyQ">Chappal</button><button data-k="Space">Jump / brake</button><button data-k="KeyH">Horn</button><button data-k="KeyT">Fare</button><button data-k="KeyM">Map</button><button data-k="KeyR">Radio</button></div><button id="tpause">Pause</button></div>
+  <div id="touch">
+    <div id="stick" aria-label="Move or steer"><i></i></div>
+    <div id="pads">
+      <button class="foot main" data-k="KeyF">Punch</button><button class="foot a" data-k="Space">Jump</button><button class="foot b" data-k="KeyX">Take&shy;down</button><button class="foot c" data-k="KeyQ">Chap&shy;pal</button>
+      <button class="car main" data-k="KeyW">Gas</button><button class="car a" data-k="KeyS">Brake</button><button class="car b" data-k="Space">Drift</button><button class="car c" data-k="KeyH">Horn</button>
+      <button id="tuse" data-k="KeyE" hidden></button>
+    </div>
+    <div id="tools"><button id="tpause">Pause</button><button data-k="KeyM">Map</button><button class="car" data-k="KeyR">Radio</button><button class="car" data-k="KeyN">Next song</button><button class="auto" data-k="KeyT">Fare</button></div>
+  </div>
 </div>
-<div id="talk" hidden><b></b><p></p><span>Press E or tap</span></div>
-<div id="mapbox" hidden><canvas id="bigmap" width="1400" height="942"></canvas><p>Take the train: press 1 to 6, or tap a city, for ₹50. Or drive there over the bridges. Magenta: your goal. Marigold: next story mission. Teal: garages. Press M to close.</p></div>
+<div id="talk" hidden><b></b><p></p><span class="keys">Press E or tap</span><span class="thumbs">Tap to continue</span></div>
+<div id="mapbox" hidden><canvas id="bigmap" width="1400" height="942"></canvas><p class="keys">Take the train: press 1 to 6, or click a city, for ₹50. Or drive there over the bridges. Magenta: your goal. Marigold: next story mission. Teal: garages. Press M to close.</p><p class="thumbs">Tap a city to take the train there for ₹50, or drive over the bridges.</p><button id="mapclose" class="thumbs">Close map</button></div>
 <div id="room" hidden><div><h2 id="mname"></h2><p id="mdesc"></p></div><nav><button id="mprev">Previous</button><button id="mnext">Next</button><button id="mwalk" class="alt">Walk</button><button id="mbones" class="alt">Skeleton</button><button id="mclose" class="alt">Close</button></nav></div>
 <main id="menu">
   <section>
@@ -26,6 +42,7 @@
     <p id="blurb">You are Chiku, tiffin runner, part-time auto driver and full-time headache for Gullu Seth, who wants to flatten the old bazaar. Six cities, seven bridges, all open. Take any wheels you like.</p>
     <div id="go"><button id="play">Loading the city</button><button id="fresh" class="alt" hidden>New game</button><button id="models" class="alt" hidden>3D models</button><button id="mute" class="alt">Sound: on</button><button id="gore" class="alt">Blood: on</button><button id="songs" class="alt">Add my songs</button><button id="nosongs" class="alt" hidden>Remove songs</button><input id="pick" type="file" accept="audio/*" multiple hidden></div>
     <p id="songnote" role="status" hidden></p>
+    <p id="homescreen" hidden><b>Full screen on iPhone:</b> in Safari tap Share, then Add to Home Screen. Open the game from that icon and the browser bar is gone.</p>
     <dl>
       <div><dt>W A S D</dt><dd>Move and drive</dd></div><div><dt>Mouse</dt><dd>Look around</dd></div><div><dt>E</dt><dd>Enter, exit, chai</dd></div><div><dt>F / click</dt><dd>Punch</dd></div><div><dt>X</dt><dd>Take someone down</dd></div>
       <div><dt>Q</dt><dd>Throw chappal</dd></div><div><dt>Shift</dt><dd>Sprint</dd></div><div><dt>Space</dt><dd>Jump, handbrake</dd></div><div><dt>H, R, N</dt><dd>Horn, radio, next song</dd></div>

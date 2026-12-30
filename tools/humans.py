@@ -466,11 +466,13 @@ def eye_tex():
     s=128; y,x=np.mgrid[-1:1:s*1j,-1:1:s*1j]; r=np.hypot(x,y); a=np.arctan2(y,x); o=np.zeros((s,s,3)); sc=np.array([226,218,208.]); o[:]=sc; o-=np.clip(r-.55,0,1)[...,None]*np.array([40,90,95]); v=(np.sin(a*9+np.sin(r*14)*1.6)>.94)&(r>.55); o[v]-=[10,42,42]; k=.42; ir=np.array([66,36,18.])*(.75+.55*np.clip(r/k,0,1)[...,None])*(1+.22*np.sin(a*46+r*20)[...,None]); m=r<k; o[m]=ir[m]; m=(r<k)&(r>k*.86); o[m]*=.38; o[r<.17]=5; return Image.fromarray(o.clip(0,255).astype(np.uint8))
 def save(name,o,B,L):
     skin_tex(B,L,name).save(f'{OUT}/{name}.webp',quality=90,method=4); info={'h':L['h'],'j':{b:[round(float(v),4) for v in B.J[b]] for b in BONES},'eye':[round(float(v),4) for v in B.HD['e']],'mouth':round(float(mouth(B)[1]),4),'lid':[int(v*.86) for v in WEAR[name][4]]}; dt=[('p','<i2',4),('n','i1',4),('u','<u2',2),('c','u1',4),('s','u1',4),('bi','u1',4),('bw','u1',4)]
-    for l in(0,1):
-        X=o.lod[l]; off=0; R=[]; I=[]; nt=0
+    for l in(0,1,2): # 2 is the near model for phones: fewer beard layers, lighter cloth, the face untouched
+        X=o.lod[l%2]; off=0; R=[]; I=[]; nt=0
+        if l==2: fr=[i for i,r in enumerate(X) if r['k'][0]==HAIR]; drop={i for n,i in enumerate(fr) if n%3}; X=[r for i,r in enumerate(X) if i not in drop]
         for r in X:
             P,T=r['P'],r['T']
             if l==1 and r['k'][0]!=SKIN and len(T)>240: P2,T2=fast_simplification.simplify(P.astype(np.float32),T.astype(np.int32),1-max(180,len(T)*.14)/len(T),agg=5); ix=cKDTree(P).query(P2)[1]; T=T2; P=P2
+            elif l==2 and r['k'][0] not in(SKIN,STRAND,EYE,HAIR) and len(T)>500: P2,T2=fast_simplification.simplify(P.astype(np.float32),T.astype(np.int32),.55,agg=4); ix=cKDTree(P).query(P2)[1]; T=T2; P=P2
             else: ix=np.arange(len(P))
             W=r['W'][ix]; j=np.argsort(-W,1)[:,:4]; w=np.take_along_axis(W,j,1); w/=w.sum(1,keepdims=True)+1e-9; q=np.round(w*255).astype(int); q[:,0]+=255-q.sum(1); a=np.zeros(len(P),dtype=dt); a['p'][:,:3]=np.round(P*16000); a['n'][:,:3]=np.clip(np.nan_to_num(r['N'][ix])*127,-127,127)
             uv=r['uv'][ix].copy(); k=r['k'][ix]

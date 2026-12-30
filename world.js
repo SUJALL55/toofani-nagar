@@ -3,6 +3,7 @@
 const N = 7, PITCH = 60, R0 = -210, RW = 7, EDGE = 225;
 const road = i => R0 + PITCH * i;          // centre line of road i
 const bc = i => R0 + PITCH * i + 30;       // centre of block i
+const VIEW = ASSETS.small ? .6 : 1; // phones see less far
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const hyp = Math.hypot;
@@ -92,7 +93,7 @@ class Geo {
 
 // ---------- shadow filter: crisp where an object touches the ground, softer with distance from it ----------
 {
-  const C = THREE.ShaderChunk, small = matchMedia('(pointer:coarse)').matches, call = /directLight\.color \*= all\( bvec2\( directLight\.visible, receiveShadow \) \) \? getShadow\( directionalShadowMap\[ i \][^;]*;/;
+  const C = THREE.ShaderChunk, small = ASSETS.small, call = /directLight\.color \*= all\( bvec2\( directLight\.visible, receiveShadow \) \) \? getShadow\( directionalShadowMap\[ i \][^;]*;/;
   if (!call.test(C.lights_fragment_begin)) console.warn('shadow filter: library text changed, using its own filter');
   C.lights_fragment_begin = C.lights_fragment_begin.replace(call, m => `
     #if NUM_DIR_LIGHT_SHADOWS > 1
@@ -176,7 +177,7 @@ function reliefWall(height, opts, layer = 0) {
   m.customProgramCacheKey = () => 'relief'; return m;
 }
 function facade(style) {
-  const Q = matchMedia('(pointer:coarse)').matches ? 2 : 4, big = () => { const c = canvas(256 * Q, 256 * Q); c.getContext('2d').scale(Q, Q); return c; }, hc = big(), rc = big(), hg = hc.getContext('2d'), rg = rc.getContext('2d'); hg.fillStyle = '#999'; hg.fillRect(0, 0, 256, 256); rg.fillStyle = style === 1 ? '#8c8c8c' : '#dcdcdc'; rg.fillRect(0, 0, 256, 256);
+  const Q = ASSETS.small ? 2 : 4, big = () => { const c = canvas(256 * Q, 256 * Q); c.getContext('2d').scale(Q, Q); return c; }, hc = big(), rc = big(), hg = hc.getContext('2d'), rg = rc.getContext('2d'); hg.fillStyle = '#999'; hg.fillRect(0, 0, 256, 256); rg.fillStyle = style === 1 ? '#8c8c8c' : '#dcdcdc'; rg.fillRect(0, 0, 256, 256);
   const cut = (x, y, w, h, lev, ro) => { hg.fillStyle = lev; hg.fillRect(x, y, w, h); if (ro) { rg.fillStyle = ro; rg.fillRect(x, y, w, h); } };
   const a = big(), b = big(), g = a.getContext('2d'), e = b.getContext('2d');
   g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256); e.fillStyle = '#000'; e.fillRect(0, 0, 256, 256);
@@ -307,7 +308,7 @@ const hemi = new THREE.HemisphereLight(0xffffff, 0x8a5a5a, .6), sun = new THREE.
 // Two sun shadow maps: a sharp one around the player and a wide one for the rest of the view.
 // sunFar gives no light of its own, it only carries the second map.
 const NEAR = 27, FAR = 170, sunFar = new THREE.DirectionalLight(0, 0);
-for (const [l, half, far, bias, nb] of [[sun, NEAR, 320, -.00022, .035], [sunFar, FAR, 640, -.0005, .3]]) { l.castShadow = true; l.shadow.mapSize.set(2048, 2048); l.shadow.bias = bias; l.shadow.normalBias = nb; Object.assign(l.shadow.camera, { left: -half, right: half, top: half, bottom: -half, near: 1, far }); }
+for (const [l, half, far, bias, nb] of [[sun, NEAR, 320, -.00022, .035], [sunFar, FAR, 640, -.0005, .3]]) { l.castShadow = true; l.shadow.mapSize.set(ASSETS.small ? 1024 : 2048, ASSETS.small ? 1024 : 2048); l.shadow.bias = bias; l.shadow.normalBias = nb; Object.assign(l.shadow.camera, { left: -half, right: half, top: half, bottom: -half, near: 1, far }); }
 sunFar.shadow.autoUpdate = false;
 // keep each map locked to its own texel grid, so shadow edges do not crawl as the player moves
 const _r = new THREE.Vector3(), _u = new THREE.Vector3(), _d = new THREE.Vector3();
@@ -337,7 +338,7 @@ const hillMat = new THREE.MeshBasicMaterial({ color: 0, fog: false }), hills = n
   for (const [r, m, o] of [[700, 1, 0], [640, .55, 90]]) for (let k = 0; k < n; k++) { const p = (q, y) => [Math.cos(q / n * 6.2832) * r, y, Math.sin(q / n * 6.2832) * r]; g.quad(p(k, -12), p(k + 1, -12), p(k + 1, H(k + 1 + o) * m), p(k, H(k + o) * m), '#fff'); }
   hills.geometry = g.geometry(); hills.scale.set(1.5, 1.25, 1.5); hills.frustumCulled = false; scene.add(hills);
 }
-const sea = new THREE.Mesh(new THREE.PlaneGeometry(4800, 4800, 200, 200), new THREE.MeshStandardMaterial({ color: 0x1f8a96, roughness: .16, metalness: 0, normalMap: (() => { const c = canvas(256, 256), g = c.getContext('2d'), d = g.createImageData(256, 256); for (let i = 0; i < 65536; i++) { d.data.fill(noiseData[i * 2 + 1] * 255, i * 4, i * 4 + 3); d.data[i * 4 + 3] = 255; } g.putImageData(d, 0, 0); const t = normalFrom(c, 7, 0); t.repeat.set(277, 277); return t; })() }));
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(4800, 4800, ASSETS.small ? 110 : 200, ASSETS.small ? 110 : 200), new THREE.MeshStandardMaterial({ color: 0x1f8a96, roughness: .16, metalness: 0, normalMap: (() => { const c = canvas(256, 256), g = c.getContext('2d'), d = g.createImageData(256, 256); for (let i = 0; i < 65536; i++) { d.data.fill(noiseData[i * 2 + 1] * 255, i * 4, i * 4 + 3); d.data[i * 4 + 3] = 255; } g.putImageData(d, 0, 0); const t = normalFrom(c, 7, 0); t.repeat.set(277, 277); return t; })() }));
 const SEAT = { value: 0 }; sea.material.onBeforeCompile = s => { s.uniforms.seaT = SEAT; s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
 uniform float seaT;vec3 swell(vec2 p){float a=dot(p,vec2(.05,.028))+seaT*.9,b=dot(p,vec2(-.024,.061))+seaT*.7;return vec3(.32*sin(a)+.26*sin(b),.016*cos(a)-.0062*cos(b),.009*cos(a)+.0159*cos(b));}`).replace('#include <beginnormal_vertex>', 'vec3 sw=swell(position.xy);vec3 objectNormal=normalize(vec3(-sw.y,-sw.z,1.));').replace('#include <begin_vertex>', 'vec3 transformed=vec3(position.xy,position.z+sw.x);'); };
 sea.rotation.x = -Math.PI / 2; sea.position.set(0, -1.6, -300); scene.add(sea);
@@ -385,7 +386,7 @@ class Copies { // fixed scenery. Each frame only the copies in view are sent, an
   add(x, y, z, sx, sy, sz, col = '#fff', rx = 0, ry = 0, rz = 0, r = Math.max(sx, sy, sz)) { const gk = Math.floor(x / 60) * 4096 + Math.floor(z / 60); let q = this.groups.get(gk); if (!q) this.groups.set(gk, q = { x: Math.floor(x / 60) * 60 + 30, z: Math.floor(z / 60) * 60 + 30, L: [] }); q.L.push(this.items[this.items.length] = { m: new THREE.Matrix4().compose(_v.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz)), _s.set(sx, sy, sz)), x, y, z, r, c: new THREE.Color(col).convertSRGBToLinear() }); }
   build() { this.mesh = [this.near, this.far].filter(Boolean).map(g => { const m = new THREE.InstancedMesh(g, this.mat, this.items.length); m.setColorAt(0, _c.set('#fff')); if (this.mat.userData.depth) m.customDepthMaterial = this.mat.userData.depth; m.castShadow = this.cast; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; }); }
   update(cx, cz, fr) {
-    const n = [0, 0], M = this.mesh, far = this.reach || 320; for (const Q of this.groups.values()) if (hyp(cx - Q.x, cz - Q.z) < far + 43) for (const q of Q.L) { const d = hyp(q.x - cx, q.z - cz); if (d > far || (d > 45 && !fr.intersectsSphere(ball.set(_v.set(q.x, q.y, q.z), q.r * 1.3)))) continue; const k = M[1] && d > this.lod ? 1 : 0; q.m.toArray(M[k].instanceMatrix.array, n[k] * 16); q.c.toArray(M[k].instanceColor.array, n[k] * 3); n[k]++; }
+    const n = [0, 0], M = this.mesh, far = (this.reach || 320) * VIEW, lod = this.lod * (VIEW < 1 ? .5 : 1); for (const Q of this.groups.values()) if (hyp(cx - Q.x, cz - Q.z) < far + 43) for (const q of Q.L) { const d = hyp(q.x - cx, q.z - cz); if (d > far || (d > 45 && !fr.intersectsSphere(ball.set(_v.set(q.x, q.y, q.z), q.r * 1.3)))) continue; const k = M[1] && d > lod ? 1 : 0; q.m.toArray(M[k].instanceMatrix.array, n[k] * 16); q.c.toArray(M[k].instanceColor.array, n[k] * 3); n[k]++; }
     M.forEach((m, k) => { m.count = n[k]; m.visible = n[k] > 0; for (const a of [m.instanceMatrix, m.instanceColor]) { a.updateRange.count = n[k] * a.itemSize; a.needsUpdate = true; } });
   }
 }
@@ -407,7 +408,7 @@ function grassPatch(X, Z) {
 }
 const EXTRA = DETAIL.shapes(); Object.assign(SETS, EXTRA); const ALLSETS = [...Object.values(EXTRA), ...SETS.leaf, ...SETS.wood, SETS.palmW, SETS.palmL, SETS.pineW, SETS.pineL, SETS.post, SETS.lamp, SETS.ac, SETS.pole, SETS.crate, SETS.fruit];
 const frustum = new THREE.Frustum(); let sceneryT = 0;
-function updateScenery(cam) { frustum.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const { x, z } = cam.position; for (const s of ALLSETS) s.update(x, z, frustum); for (const p of patches) p.visible = hyp(p.position.x - x, p.position.z - z) < 105; for (const b of blockMeshes) b.visible = hyp(b.userData.x - x, b.userData.z - z) < 445; for (const f of movers) f(WIND.value); }
+function updateScenery(cam) { frustum.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const { x, z } = cam.position; for (const s of ALLSETS) s.update(x, z, frustum); for (const p of patches) p.visible = hyp(p.position.x - x, p.position.z - z) < 105; for (const b of blockMeshes) b.visible = hyp(b.userData.x - x, b.userData.z - z) < 445 * VIEW; for (const f of movers) f(WIND.value); }
 const plantTree = (...a) => tree(...a);
 function tree(g, x, z, s = 1, palm) {
   if (palm === 2) { const ry = rnd() * 6.283, h = .85 + rnd() * .35, v = .8 + rnd() * .35; for (const q of [SETS.pineW, SETS.pineL]) q.add(x, 0, z, s * 1.05, s * h * 1.1, s * 1.05, q === SETS.pineW ? '#a58d78' : '#' + new THREE.Color(v * .9, v, v).getHexString(), 0, ry, 0, 9 * s); return; }
@@ -596,7 +597,7 @@ function applySky(h, wet, fx, fz, gx, gz) {
   mix(skyU.top.value, 1); mix(skyU.bot.value, 2); mix(sun.color, 3); const dim = 1 - nightness * .72;
   skyU.top.value.lerp(c1.copy(GREY).multiplyScalar(dim * .75), wet * .8); skyU.bot.value.lerp(c1.copy(GREY).multiplyScalar(dim), wet * .8);
   for (const q of [skyU.top.value, skyU.bot.value, sun.color]) q.convertSRGBToLinear(); WET.value = wet; NIGHT.value = nightness; skyU.cover.value = wet; skyU.nk.value = nightness; skyU.ct.value = WIND.value;
-  scene.fog.color.copy(skyU.bot.value); scene.fog.near = 50; scene.fog.far = 420 - wet * 170; hillMat.color.copy(skyU.bot.value).lerp(skyU.top.value, .38);
+  scene.fog.color.copy(skyU.bot.value); scene.fog.near = 50 * VIEW; scene.fog.far = (420 - wet * 170) * VIEW; hillMat.color.copy(skyU.bot.value).lerp(skyU.top.value, .38);
   hemi.color.copy(skyU.bot.value).lerp(c1.set('#ffffff'), .5); hemi.intensity = lerp(a[5], b[5], t) * .5; sun.intensity = lerp(a[4], b[4], t) * 3 * (1 - wet * .65);
   const day = h > 6 && h < 19, ang = day ? (Math.round(h * 60) / 60 - 6) / 13 * Math.PI : 1.1, dx = Math.cos(ang) * .8, dy = Math.max(.24, Math.sin(ang)), l = hyp(dx, dy, .5);
   aim(sun, fx, fz, NEAR, 150, dx, dy, .5); aim(sunFar, gx, gz, FAR, 300, dx, dy, .5);

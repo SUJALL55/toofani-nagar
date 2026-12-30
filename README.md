@@ -17,6 +17,10 @@ python3 -m http.server 8080 --bind 127.0.0.1
 
 Then open http://localhost:8080. Opening `index.html` directly will not work, because the models load over HTTP.
 
+## Phones
+
+It also runs in Chrome on Android and Safari on iPhone, with on-screen controls. Phones always play in landscape. Android goes full screen on the first tap. Phones download lighter files (about 24 MB instead of 66 MB). On iPhone, use **Share, then Add to Home Screen** to play without the browser bar.
+
 ## Controls
 
 | Key | Action |
