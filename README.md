@@ -27,7 +27,7 @@ It also runs in Chrome on Android and Safari on iPhone, with on-screen controls.
 |---|---|
 | W A S D | Move and drive |
 | Mouse | Look around |
-| E | Enter or leave a vehicle, buy chai |
+| E | Enter or leave a vehicle or boat, buy chai |
 | Shift, Space | Sprint, jump or handbrake |
 | F, X, Q | Punch, take down, throw chappal |
 | M | Map and trains |

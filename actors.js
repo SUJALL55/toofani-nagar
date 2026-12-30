@@ -68,7 +68,7 @@ const stickGeo = new Geo().cyl(0, -.33, .32, .015, .9, '#6b4423', 1.5708, 0, 0, 
 function makePerson(o) {
   const H = HUMAN[o.a], g = new THREE.Group(), B = BONES.map(() => new THREE.Object3D()), p = { g, look: o, bones: B, ph: Math.random() * 6, idle: Math.random() * 9, tA: srgb(o.top || '#fff'), tB: srgb(o.leg || '#fff'), hip: H.j[0][1], j: H.j };
   B.forEach((b, i) => { const q = PARENT[i], j = H.j[i], k = q < 0 ? [0, 0, 0] : H.j[q]; b.position.set(j[0] - k[0], j[1] - k[1], j[2] - k[2]); (q < 0 ? g : B[q]).add(b); });
-  [p.pelvis, p.body, p.head, p.aL, p.eL, p.aR, p.eR, p.lL, p.kL, p.fL, p.lR, p.kR, p.fR] = B; g.userData.person = p; g.rotation.order = 'YXZ'; if (o.kind === 'cop') { const m = new THREE.Mesh(stickGeo, MAT.plain); m.castShadow = true; m.position.set(0, .06, .03); p.eR.add(m); } animate(p, 0, 0); return p;
+  [p.pelvis, p.body, p.head, p.aL, p.eL, p.aR, p.eR, p.lL, p.kL, p.fL, p.lR, p.kR, p.fR, p.hL, p.hR, p.nL, p.nR] = B; g.userData.person = p; g.rotation.order = 'YXZ'; if (o.kind === 'cop') { const m = new THREE.Mesh(stickGeo, MAT.plain); m.castShadow = true; m.position.set(0, .06, .03); p.eR.add(m); } animate(p, 0, 0); return p;
 }
 // sit a person on a scooter or in an auto: hips on the seat, hands to the bars
 function seat(p, c) { const s = c.type === 'scooter', y = s ? .99 : .86, z = s ? -.17 : .02; p.g.position.set(0, y - p.j[7][1], z); p.g.rotation.set(0, 0, 0); poseSit(p, c.type); c.mesh.add(p.g); }
@@ -77,24 +77,42 @@ function poseSit(p, type) {
   p.lL.rotation.set(s ? -1.28 : -1.42, 0, s ? .10 : .16); p.lR.rotation.set(s ? -1.28 : -1.42, 0, s ? -.10 : -.16); p.kL.rotation.x = p.kR.rotation.x = s ? 1.22 : 1.25; p.fL.rotation.x = p.fR.rotation.x = .1;
   p.aL.rotation.set(s ? -.78 : -.62, 0, .10); p.aR.rotation.set(s ? -.78 : -.62, 0, -.10); p.eL.rotation.set(-.62, 0, 0); p.eR.rotation.set(-.62, 0, 0);
 }
+// Joint angles of a real stride, in degrees. Ten samples: the first five while the foot is on the ground, the last five while it swings.
+const GAIT = { hip: [[28, 22, 12, 1, -9, -5, 11, 24, 31, 30], [35, 28, 15, -1, -15, -21, -5, 23, 45, 44]], knee: [[5, 17, 14, 7, 11, 39, 60, 55, 30, 8], [17, 34, 38, 30, 19, 19, 60, 98, 86, 42]], foot: [[-19, -1, 0, 3, 17, 49, 52, 29, 1, -18], [-5, 0, 0, 8, 32, 58, 78, 71, 33, -3]] };
+const gaitAt = (T, s, r) => { s = (s % 2 + 2) % 2 * 5; const i = s | 0, f = s - i, c = q => { const a = q[(i + 9) % 10], b = q[i], d = q[(i + 1) % 10], e = q[(i + 2) % 10]; return b + .5 * f * (d - a + f * (2 * a - 5 * b + 4 * d - e + f * (3 * (b - d) + e - a))); }; return (r <= 0 ? c(T[0]) : r >= 1 ? c(T[1]) : lerp(c(T[0]), c(T[1]), r)) * .0174533; };
 function animate(p, sp, dt) {
-  const w = p.look.kind === 'sari', _ = p.idle += dt, mv = clamp(sp / 1.6, 0, 1), run = clamp((sp - 3) / 4, 0, 1), reach = 2 * (p.hip - p.j[9][1]) * Math.sin(Math.max(.12, mv * lerp(w ? .27 : .46, w ? .5 : .92, run))), stride = p.half = reach / 2, turn = p.ph += sp * dt * clamp(Math.PI / reach, 1.8, 6.6), still = 1 - mv, a = Math.sin(p.ph), k = Math.cos(p.ph), amp = mv * lerp(w ? .27 : .46, w ? .5 : .92, run), br = Math.sin(p.idle * 1.6), sw = Math.sin(p.idle * .43), bend = mv * lerp(w ? .38 : .95, w ? .8 : 1.75, run);
-  const L = (l, kn, f, s) => { const c = s * k, q = s * a; l.rotation.set(-q * amp - run * .22 - Math.max(0, c) * mv * .10, 0, still * s * .02); kn.rotation.x = Math.max(0, c + .15) * bend + .04 + run * .12; f.rotation.x = clamp(q * amp * .55 + (c < 0 ? 0 : -.12 * mv) - kn.rotation.x * .22, -.5, .45); }; L(p.lL, p.kL, p.fL, 1); L(p.lR, p.kR, p.fR, -1);
-  const sg = lerp(.62, .92, run) * amp; p.aL.rotation.set(a * sg - run * .1, 0, .05 + still * br * .012); p.aR.rotation.set(-a * sg - run * .1, 0, -.05 - still * br * .012); p.eL.rotation.set(-.14 - run * 1.35 - Math.max(0, -a) * mv * .28, 0, 0); p.eR.rotation.set(-.14 - run * 1.35 - Math.max(0, a) * mv * .28, 0, 0);
-  p.pelvis.position.y = p.j[0][1] - mv * (.018 + .03 * run) + Math.abs(k) * mv * lerp(.026, .06, run); p.pelvis.rotation.set(0, -a * .10 * mv, still * sw * .018 + k * .035 * mv); p.body.rotation.set(run * .17 + still * br * .006, a * .17 * mv, -still * sw * .02 - k * .03 * mv); p.head.rotation.set(-run * .12 + still * Math.sin(p.idle * .7) * .03, -a * .07 * mv + still * Math.sin(p.idle * .31) * .22, still * sw * .01);
-  if (p.punch > 0) { p.punch -= dt; const q = Math.sin(clamp(p.punch / .3, 0, 1) * Math.PI), h = p.hand ? p.aL : p.aR, e = p.hand ? p.eL : p.eR, o = p.hand ? p.eR : p.eL; h.rotation.x = -1.5 * q; e.rotation.x = -.16 - (1 - q) * 1.5; o.rotation.x = -1.7; p.body.rotation.y = (p.hand ? -1 : 1) * .5 * q; }
+  const w = p.look.kind === 'sari', V = p.own || (p.own = { arm: .8 + Math.random() * .4, len: .95 + Math.random() * .1, hip: w ? 1.5 : .85 + Math.random() * .3, t: Math.random() * 9 }), size = p.hip / .935;
+  p.idle += dt; p.vs = dt ? lerp(p.vs || 0, sp, Math.min(1, dt * 9)) : sp; const v = p.vs, mv = clamp(v / .8, 0, 1), still = 1 - mv, run = p.run = clamp((v - 2.5) / 1.5, 0, 1), fast = clamp((v - 3) / 4, 0, 1);
+  const stride = p.half = 1.15 * size * V.len * (w ? .84 : 1) * Math.pow(Math.max(v, .35), lerp(.46, .60, run)), duty = lerp(lerp(.63, .56, clamp((v - 1.2) / 1.2, 0, 1)), lerp(.36, .28, fast), run); p.ph += 6.28318 * sp * dt / stride;
+  const g = ((p.ph / 6.28318 - .25) % 1 + 1) % 1, a = Math.sin(p.ph), k = -Math.cos(p.ph), A = mv * (w ? .78 : 1) * lerp(clamp(stride / 1.5, .45, 1.22), clamp(stride / 3.7, .7, 1.12), run), S = p.gs || (p.gs = [0, 0]), P = p.fp || (p.fp = [0, 0]), acc = clamp((sp - v) * .05, -.10, .13), lean = lerp(.035, .10 + .09 * fast, run) * mv + acc, D = .0174533;
+  // turning: lean into the bend
+  const ry = p.g.rotation.y; if (dt) { let d = ry - (p.ry === undefined ? ry : p.ry); d = Math.atan2(Math.sin(d), Math.cos(d)); p.bank = lerp(p.bank || 0, clamp(d / dt * v * .012, -.16, .16), Math.min(1, dt * 6)); } p.ry = ry;
+  const T = V.t + p.idle, br = Math.sin(T * 1.55), rest = still * Math.tanh(3 * Math.sin(T * .23)), sw = Math.sin(T * .61), bob = mv * lerp(-.016 + .020 * Math.sin(12.5664 * (g - .175)), -.034 + .036 * Math.sin(12.5664 * (g - .265)), run) * size;
+  p.pelvis.position.set(p.j[0][0] + .020 * k * mv * (1 - run * .5) + rest * .030, p.j[0][1] + bob - still * .008, p.j[0][2]);
+  p.pelvis.rotation.set(lean * .35, -a * lerp(.075, .13, run) * mv * V.hip, (k * .042 * V.hip * mv + rest * .050) - (p.bank || 0) * .4);
+  p.body.rotation.set(lean * .65 + still * (.012 * br + .015), a * lerp(.15, .30, run) * mv + still * sw * .03, -k * .034 * V.hip * mv - rest * .060 - (p.bank || 0) * .6);
+  p.head.rotation.set(-lean * .85 + still * Math.sin(T * .7) * .025 + .012 * mv * Math.sin(12.5664 * g), -a * lerp(.07, .15, run) * mv + still * Math.sin(T * .31) * .20, rest * .02 + (p.bank || 0) * .7);
+  const leg = (l, kn, f, i, sd) => { const c = (g + i * .5) % 1, s = S[i] = c < duty ? c / duty : 1 + (c - duty) / (1 - duty), h = gaitAt(GAIT.hip, s, run), n = gaitAt(GAIT.knee, s, run), t = P[i] = gaitAt(GAIT.foot, s, run) * mv; l.rotation.set(-(.10 + (h - .10) * A / Math.max(mv, .01)) * mv - lean * .35, 0, sd * .012); kn.rotation.set(n * lerp(.55, 1, Math.min(1, A)) * mv + .05 * still, 0, 0); f.rotation.set(clamp(t - l.rotation.x - kn.rotation.x - lean * .35, -.75, .9), 0, 0); };
+  leg(p.lL, p.kL, p.fL, 0, 1); leg(p.lR, p.kR, p.fR, 1, -1);
+  // arms hang and swing against the legs; elbow, wrist and fingers each trail the joint above
+  if (dt) { p.tg = lerp(p.tg || 0, p.talk > 0 ? 1 : 0, Math.min(1, dt * 5)); } const tg = (p.tg || 0) * still, crl = lerp(.30, 1.2, run);
+  const arm = (u, e, h, n, i, sd) => { const c = 6.28318 * (g + i * .5), s = -Math.cos(c - .20), s1 = -Math.cos(c - .75), s2 = Math.sin(c - 1.1), t = tg * (sd < 0 ? 1 : .45), gs = Math.sin(T * 2.3 + sd), gt = Math.sin(T * 3.7 + sd * 2);
+    const x = mv * (lerp(-3 + (s > 0 ? 15 : 19) * s * V.arm * Math.min(1.25, A), -12 + (s > 0 ? 27 : 36) * s, run)) + still * (2 + 1.2 * br * .5 + sw * 1.2 * sd), el = mv * lerp(13 + 9 * (s1 + 1) * V.arm, 92 + 15 * s1, run) + still * (13 + 2 * sw * sd);
+    u.rotation.set(-x * D - t * (.42 + .10 * gs), -sd * (.10 + run * (.34 + .16 * s) + t * .25), sd * (.075 + .09 * run + still * .010 * br + t * .06)); e.rotation.set(-el * D - t * (1.05 + .28 * gt), sd * (lerp(.28, .62, run) * mv + .22 * still + t * .3), 0);
+    if (h) { h.rotation.set(mv * lerp(.10, .12, run) * s2 - t * .15 * gt, sd * (lerp(.22, .52, run) * mv + .18 * still + t * .5), -sd * (.06 + .05 * run) + sd * t * .25 * (1 + gs)); curl(p, i, crl * (1 - t * .7) + .05 * s1 * mv); } };
+  arm(p.aL, p.eL, p.hL, p.nL, 0, 1); arm(p.aR, p.eR, p.hR, p.nR, 1, -1);
+  if (p.punch > 0) { p.punch -= dt; const q = Math.sin(clamp(p.punch / .3, 0, 1) * Math.PI), h = p.hand ? p.aL : p.aR, e = p.hand ? p.eL : p.eR, o = p.hand ? p.eR : p.eL, ou = p.hand ? p.aR : p.aL; h.rotation.set(-1.5 * q, 0, 0); e.rotation.x = -.16 - (1 - q) * 1.5; ou.rotation.x = -.55; o.rotation.x = -1.9; p.body.rotation.y = (p.hand ? -1 : 1) * .5 * q; p.pelvis.rotation.y += (p.hand ? -1 : 1) * .18 * q; curl(p, 0, 1.45); curl(p, 1, 1.45); for (const b of [p.hL, p.hR]) b.rotation.set(0, 0, 0); }
   if (dt) { // blinking, and a mouth that moves when talking, shouting or hit
-    p.bt = (p.bt === undefined ? Math.random() * 4 : p.bt) - dt; if (p.bt < 0) p.bt = 1.8 + Math.random() * 4; const b = p.bt < .16 ? 1 - Math.abs(p.bt - .08) / .08 : 0; p.lid = Math.max(b, p.down ? .92 : 0, p.snap > 0 ? .7 : 0); const T = p.talk > 0 ? (p.talk -= dt, .25 + .55 * Math.abs(Math.sin(p.idle * 9.5) * Math.sin(p.idle * 4.3 + 1))) : p.snap > 0 ? .8 : p.punch > 0 ? .55 : p.flee > 0 ? .5 + .3 * Math.sin(p.idle * 7) : 0; p.jaw = lerp(p.jaw || 0, T, Math.min(1, dt * 16)); }
-  if (dt) { p.far = !p.flat && !p.close && hyp(p.g.position.x - RIG.P.x, p.g.position.z - RIG.P.z) > RIG.reach; if (!p.far) rigGaze(p, p.gaze, dt); rigWalk(p, sp, dt, mv, run); }
+    p.bt = (p.bt === undefined ? Math.random() * 4 : p.bt) - dt; if (p.bt < 0) p.bt = 1.8 + Math.random() * 4; const b = p.bt < .16 ? 1 - Math.abs(p.bt - .08) / .08 : 0; p.lid = Math.max(b, p.down ? .92 : 0, p.snap > 0 ? .7 : 0); const T = p.talk > 0 ? (p.talk -= dt, .25 + .55 * Math.abs(Math.sin(p.idle * 9.5) * Math.sin(p.idle * 4.3 + 1))) : p.snap > 0 ? .8 : p.punch > 0 ? .55 : p.flee > 0 ? .5 + .3 * Math.sin(p.idle * 7) : 0; p.jaw = lerp(p.jaw || 0, T, Math.min(1, dt * 16));
+    p.far = !p.flat && !p.close && hyp(p.g.position.x - RIG.P.x, p.g.position.z - RIG.P.z) > RIG.reach; if (!p.far) rigGaze(p, p.gaze, dt); rigWalk(p, sp, dt, mv, run); }
 }
+// close the fingers of one hand: 0 flat, 1.45 a fist
+function curl(p, i, a) { const n = i ? p.nR : p.nL; if (n) n.quaternion.setFromAxisAngle(HUMAN[p.look.a].hinge[i], a); }
+
 const peds = [];
 function spawnPed(role, x, z, look) { const p = Object.assign(makePerson(look || pick(PEOPLE)), { role, x, z, h: Math.random() * 6, hp: role === 'goon' ? 60 : role === 'cop' ? 50 : 30, down: 0, flee: 0, cd: 0, sp: 1.2 + Math.random() * .7 }); p.g.position.set(x, .2, z); scene.add(p.g); peds.push(p); return p; }
 function removePed(p) { scene.remove(p.g); const i = peds.indexOf(p); if (i >= 0) peds.splice(i, 1); p.gone = true; }
 
-// ---------- cows ----------
-const COWS = ['#efe6d8', '#a9805c', '#d3c3ac'];
-const cows = [];
-function spawnCow(x, z) { const m = piece('cow', srgb(COWS[cows.length % 3])); own1(m); scene.add(m); cows.push({ m, x, z, h: Math.random() * 6, t: 0, go: 0 }); }
 
 // ---------- particles ----------
 function puff(x, y, z, col, n = 1, sp = 2, size = .25, life = .8, grav = 0) { if (!grav) Smoke.puff(x, y, z, col, n, sp, size, life); else Crash.burst(x, y, z, col, n * 3, sp, life * 1.3, grav, size * .10); }

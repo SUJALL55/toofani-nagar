@@ -50,7 +50,7 @@ const RAG = (() => {
     // call after animate(): lying, then up on one knee, then standing
     blend(p) {
       if (!(p.up > 0) || !p.from) return; const t = 1 - p.up / RISE, e = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, a = e(t / .52), b = e((t - .46) / .54), f = p.from, ks = p.look.kind === 'sari' ? .8 : 1; p.lie = 1 - b;
-      p.bones.forEach((q, i) => { qT.setFromAxisAngle(XA, KNEEL[i] * (i > 6 ? ks : 1)); qS.copy(f.q[i]).slerp(qT, a).slerp(q.quaternion, b); q.quaternion.copy(qS); });
+      p.bones.forEach((q, i) => { qT.setFromAxisAngle(XA, (KNEEL[i] || 0) * (i > 6 ? ks : 1)); qS.copy(f.q[i]).slerp(qT, a).slerp(q.quaternion, b); q.quaternion.copy(qS); });
       D.set(p.j[0][0], p.pelvis.position.y, p.j[0][2]); C.set(D.x, (ks < 1 ? .68 : .60) * p.hip / .935, D.z); p.pelvis.position.copy(f.y).lerp(C, a).lerp(D, b);
     },
     clear(p) { p.rag = p.from = null; p.up = p.lie = p.down = p.snap = p.blood = 0; p.kx = p.kz = 0; p.pelvis.position.set(...p.j[0]); }

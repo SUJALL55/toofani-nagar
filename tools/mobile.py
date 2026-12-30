@@ -2,7 +2,7 @@
 import sys,os,glob,gzip,shutil
 from PIL import Image
 A,PB=sys.argv[1:3]; O=A+'/m'; shutil.rmtree(O,ignore_errors=True)
-for d in('people','cars','world'): os.makedirs(f'{O}/{d}')
+for d in('people','cars','world','cow'): os.makedirs(f'{O}/{d}')
 tot=0
 for f in sorted(glob.glob(A+'/*/*.webp')):
     d,n=f.split('/')[-2:]

@@ -62,7 +62,7 @@ vRO=(inverse(oM)*vec4(cameraPosition,1.)).xyz;`);
 const CARMAT = {}, CARGEO = {}; for (const n in ASSETS.cars) { CARGEO[n] = [unpackCar(n, 0), ASSETS.cars[n][1] ? unpackCar(n, 1) : null]; if (CARS_SKIN(n)) CARMAT[n] = carMat(n); } function CARS_SKIN(n) { return !!ASSETS.tex[n + '_a']; } CARMAT.base = carMat('hatch');
 
 // ---------- people ----------
-const BONES = ['pelvis', 'chest', 'head', 'uaL', 'faL', 'uaR', 'faR', 'thL', 'shL', 'ftL', 'thR', 'shR', 'ftR'], PARENT = [-1, 0, 1, 1, 3, 1, 5, 0, 7, 8, 0, 10, 11], ROWS = 256, BW = 41;
+const BONES = ['pelvis', 'chest', 'head', 'uaL', 'faL', 'uaR', 'faR', 'thL', 'shL', 'ftL', 'thR', 'shR', 'ftR'], PARENT = [-1, 0, 1, 1, 3, 1, 5, 0, 7, 8, 0, 10, 11, 4, 6, 13, 14], NB = 17, ROWS = 256, BW = NB * 3 + 2;
 function unpackPerson(n, lod) { // 32 bytes a vertex: position, normal, uv, colour, surface, bones, weights
   const [nv, ni] = ASSETS.people[n][lod], b = ASSETS.bin[n + lod], S = new Int16Array(b, 0, nv * 16), I8 = new Int8Array(b), U8 = new Uint8Array(b), U16 = new Uint16Array(b, 0, nv * 16), p = new Int16Array(nv * 4), u = new Uint16Array(nv * 2), at = [0, 1, 2, 3, 4].map(() => new Uint8Array(nv * 4)), nn = new Int8Array(nv * 4);
   for (let i = 0; i < nv; i++) { for (let k = 0; k < 4; k++) { p[i * 4 + k] = S[i * 16 + k]; nn[i * 4 + k] = I8[i * 32 + 8 + k]; for (let q = 0; q < 4; q++) at[q][i * 4 + k] = U8[i * 32 + 16 + q * 4 + k]; } u[i * 2] = U16[i * 16 + 6]; u[i * 2 + 1] = U16[i * 16 + 7]; }
@@ -72,7 +72,7 @@ const skinVert = s => { s.vertexShader = s.vertexShader.replace('#include <commo
   uniform sampler2D bones;attribute vec4 col,srf,bi,bw;attribute float row;varying vec4 vC;varying vec3 vK,vBP;varying vec2 vU,vBl,vFc;uniform float mouthY;
   mat4 bone(float b){ivec2 q=ivec2(int(b)*3,int(row));vec4 x=texelFetch(bones,q,0),y=texelFetch(bones,q+ivec2(1,0),0),z=texelFetch(bones,q+ivec2(2,0),0);return mat4(x.x,y.x,z.x,0.,x.y,y.y,z.y,0.,x.z,y.z,z.z,0.,x.w,y.w,z.w,1.);}`)
   .replace('#include <beginnormal_vertex>', 'mat4 sk=bone(bi.x)*bw.x+bone(bi.y)*bw.y+bone(bi.z)*bw.z+bone(bi.w)*bw.w;vec3 objectNormal=normalize(mat3(sk)*normal);')
-  .replace('#include <begin_vertex>', `vec3 pr=position.xyz/16000.;vBl=vec2(texelFetch(bones,ivec2(39,int(row)),0).a,texelFetch(bones,ivec2(40,int(row)),0).a);vFc=vec2(floor(vBl.y/4.)/15.,floor(vBl.x*.5)/15.);vBl=vec2(mod(vBl.x,2.),mod(vBl.y,4.));vBP=pr;vU=uv;vK=srf.xyz;vC=vec4(pow(col.rgb,vec3(2.2)),col.a);if(srf.z>.5)vC.rgb*=texelFetch(bones,ivec2(srf.z<1.5?39:40,int(row)),0).rgb;
+  .replace('#include <begin_vertex>', `vec3 pr=position.xyz/16000.;vBl=vec2(texelFetch(bones,ivec2(51,int(row)),0).a,texelFetch(bones,ivec2(52,int(row)),0).a);vFc=vec2(floor(vBl.y/4.)/15.,floor(vBl.x*.5)/15.);vBl=vec2(mod(vBl.x,2.),mod(vBl.y,4.));vBP=pr;vU=uv;vK=srf.xyz;vC=vec4(pow(col.rgb,vec3(2.2)),col.a);if(srf.z>.5)vC.rgb*=texelFetch(bones,ivec2(srf.z<1.5?51:52,int(row)),0).rgb;
   #ifndef HAS_SK
   mat4 sk=bone(bi.x)*bw.x+bone(bi.y)*bw.y+bone(bi.z)*bw.z+bone(bi.w)*bw.w;
   #endif
@@ -110,7 +110,23 @@ function bodyMat(n, B) {
         #endif`);
   }; m.customProgramCacheKey = () => 'body'; return m;
 }
-const HUMAN = {}; for (const n in ASSETS.people) HUMAN[n] = { g: [unpackPerson(n, 0), unpackPerson(n, 1)], j: BONES.map(b => ASSETS.people[n].j[b]), h: ASSETS.people[n].h };
+// The models carry one weight for the whole forearm. Find the wrist and knuckles from the shape of the hand, then share that weight out.
+function addHands(H) {
+  H.hinge = []; H.tip = []; const J = H.j, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+  [4, 6].forEach((fa, i) => {
+    const g = H.g[0], P = g.attributes.position, B = g.attributes.bi.array, W = g.attributes.bw.array, K = g.attributes.srf.array, E = new THREE.Vector3(...J[fa]), ax = E.clone().sub(new THREE.Vector3(...J[fa - 1])).normalize(), at = (A, n, v) => v.set(A.array[n * 4], A.array[n * 4 + 1], A.array[n * 4 + 2]).multiplyScalar(1 / 16000), v = new THREE.Vector3(), pts = [];
+    const own = (B, W, n) => { let w = 0; for (let q = 0; q < 4; q++) if (B[n * 4 + q] === fa) w += W[n * 4 + q]; return w; };
+    for (let n = 0; n < P.count; n++) if (K[n * 4 + 1] === 0 && own(B, W, n) > 225) { at(P, n, v); if (v.distanceTo(E) > .1) pts.push(v.clone()); }
+    if (!pts.length) for (let n = 0; n < P.count; n++) if (own(B, W, n) > 225) pts.push(at(P, n, v).clone());
+    let far = pts[0]; for (const q of pts) if (q.distanceTo(E) > far.distanceTo(E)) far = q; ax.copy(far).sub(E).normalize(); const tip = far.distanceTo(E), z = H.j[0][1] / .935, tw = tip - .172 * z, tk = tip - .084 * z, mid = (t, r) => { const c = new THREE.Vector3(); let n = 0; for (const q of pts) if (Math.abs(q.clone().sub(E).dot(ax) - t) < r) { c.add(q); n++; } return n ? c.multiplyScalar(1 / n) : ax.clone().multiplyScalar(t).add(E); };
+    const wr = mid(tw, .014), kn = mid(tk, .010); let sxx = 0, sxz = 0, szz = 0; for (const q of pts) { const t = q.clone().sub(E).dot(ax); if (Math.abs(t - tk) < .012) { const x = q.x - kn.x, y = q.z - kn.z; sxx += x * x; sxz += x * y; szz += y * y; } }
+    const an = .5 * Math.atan2(2 * sxz, sxx - szz), h = new THREE.Vector3(Math.cos(an), 0, Math.sin(an)); h.addScaledVector(ax, -h.dot(ax)).normalize(); if (h.z < 0) h.negate(); if (!i) h.negate(); // positive turns close the hand towards the body
+    H.hinge[i] = h; J[13 + i] = wr.toArray(); J[15 + i] = kn.toArray(); H.tip[i] = far.clone().sub(kn);
+    for (const g of H.g) { const P = g.attributes.position, B = g.attributes.bi.array, W = g.attributes.bw.array, give = (n, b, w) => { let k = 0; for (let q = 1; q < 4; q++) if (W[n * 4 + q] < W[n * 4 + k]) k = q; B[n * 4 + k] = b; W[n * 4 + k] = w; };
+      for (let n = 0; n < P.count; n++) for (let q = 0; q < 4; q++) { const o = n * 4 + q; if (B[o] !== fa || !W[o]) continue; const t = at(P, n, v).sub(E).dot(ax), a = sm(tw - .022, tw + .024, t); if (a <= 0) continue; const f = sm(tk - .010, tk + .022, t), w = W[o]; if (a >= 1) { B[o] = f >= .5 ? 15 + i : 13 + i; const m = f >= .5 ? 1 - f : f; if (m > .02) { W[o] = Math.round(w * (1 - m)); give(n, f >= .5 ? 13 + i : 15 + i, w - W[o]); } } else { W[o] = Math.round(w * (1 - a)); give(n, 13 + i, w - W[o]); } break; } }
+  });
+}
+const HUMAN = {}; for (const n in ASSETS.people) { HUMAN[n] = { g: [unpackPerson(n, 0), unpackPerson(n, 1)], j: BONES.map(b => ASSETS.people[n].j[b]), h: ASSETS.people[n].h }; addHands(HUMAN[n]); } BONES.push('hdL', 'hdR', 'fgL', 'fgR');
 const _off = new THREE.Vector3();
 
 // ---------- batches: one draw call for every copy of a shape ----------
@@ -126,7 +142,7 @@ class Crowd {
   grow(p, o, g) { const old = p.m, ot = p.t; p.cap = p.cap ? p.cap * 2 : 4; const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(g.index); p.t = new THREE.InstancedBufferAttribute(new Float32Array(p.cap * 3).fill(1), 3); q.setAttribute('tint', p.t); p.m = new THREE.InstancedMesh(q, o.material, p.cap); p.m.castShadow = o.castShadow; p.m.receiveShadow = o.material !== MAT.glow; p.m.frustumCulled = false; p.m.matrixAutoUpdate = false; if (old) { p.m.instanceMatrix.array.set(old.instanceMatrix.array); p.t.array.set(ot.array); this.scene.remove(old); old.dispose(); } this.scene.add(p.m); }
   person(p) {
     if (this.rows >= ROWS) return; const r = this.rows++, H = HUMAN[p.look.a], d = this.data; let o = r * BW * 4;
-    for (let b = 0; b < 13; b++) { const e = p.bones[b].matrixWorld.elements, j = H.j[b]; for (let i = 0; i < 3; i++) { d[o++] = e[i]; d[o++] = e[i + 4]; d[o++] = e[i + 8]; d[o++] = e[i + 12] - e[i] * j[0] - e[i + 4] * j[1] - e[i + 8] * j[2]; } }
+    for (let b = 0; b < NB; b++) { const e = p.bones[b].matrixWorld.elements, j = H.j[b]; for (let i = 0; i < 3; i++) { d[o++] = e[i]; d[o++] = e[i + 4]; d[o++] = e[i + 8]; d[o++] = e[i + 12] - e[i] * j[0] - e[i + 4] * j[1] - e[i + 8] * j[2]; } }
     for (const c of [p.tA, p.tB]) { d[o++] = c.r; d[o++] = c.g; d[o++] = c.b; d[o++] = c === p.tA ? (p.blood || 0) * .98 + 2 * Math.round((p.jaw || 0) * 15) : H.j[2][1] + 4 * Math.round((p.lid || 0) * 15); }
     const e = p.g.matrixWorld.elements, far = !p.close && Math.hypot(e[12] - this.eye.x, e[13] + 1 - this.eye.y, e[14] - this.eye.z) > (H.g[0].index.count > 3e5 ? 5.5 : this.near), k = p.look.a + (far ? 1 : 0); let q = this.folk[k];
     if (!q) { const g = H.g[far ? 1 : 0], G = new THREE.InstancedBufferGeometry(); for (const a in g.attributes) G.setAttribute(a, g.attributes[a]); G.setIndex(g.index); const row = new THREE.InstancedBufferAttribute(new Float32Array(ROWS), 1); G.setAttribute('row', row); const m = new THREE.Mesh(G, H['m' + this.scene.id] || (H['m' + this.scene.id] = bodyMat(p.look.a, this.B))); m.customDepthMaterial = this.depth; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.matrixAutoUpdate = false; this.scene.add(m); q = this.folk[k] = { m, row, n: 0 }; }
