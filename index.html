@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Toofan Nagar</title>
+<meta name="claude:search" content="Toofan Nagar is an original 3D open-world action driving game set in an invented seaside Indian city. Walk, drive auto-rickshaws, scooters, taxis, painted trucks and buses, play six story missions, run auto fares, collect kites and outrun the police. Realistic look with scanned surfaces, sculpted vehicles and lifelike people, with day, night and rain, plus a showroom for turning its 3D models around. Sandbox crime-comedy game, keyboard or touch.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Modak&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="Game view"></canvas>
+<div id="hud" hidden>
+  <div id="stats"><b id="money">₹0</b><div id="stars" aria-label="Wanted level"></div><div class="bar"><i id="hp"></i></div><div class="bar car" id="carbar" hidden><i id="chp"></i></div><span id="clock"></span></div>
+  <canvas id="mini" width="200" height="200" aria-label="Minimap"></canvas>
+  <div id="stats2" hidden></div><div id="goal"></div><div id="hint"></div><div id="ride"></div><div id="bust"><span>Getting caught</span><i></i></div>
+  <div id="big"></div>
+  <div id="touch"><div id="stick"><i></i></div><div id="pads"><button data-k="KeyE">Enter</button><button data-k="KeyF">Punch</button><button data-k="KeyX">Takedown</button><button data-k="KeyQ">Chappal</button><button data-k="Space">Jump / brake</button><button data-k="KeyH">Horn</button><button data-k="KeyT">Fare</button><button data-k="KeyM">Map</button><button data-k="KeyR">Radio</button></div><button id="tpause">Pause</button></div>
+</div>
+<div id="talk" hidden><b></b><p></p><span>Press E or tap</span></div>
+<div id="mapbox" hidden><canvas id="bigmap" width="1400" height="942"></canvas><p>Take the train: press 1 to 6, or tap a city, for ₹50. Or drive there over the bridges. Magenta: your goal. Marigold: next story mission. Teal: garages. Press M to close.</p></div>
+<div id="room" hidden><div><h2 id="mname"></h2><p id="mdesc"></p></div><nav><button id="mprev">Previous</button><button id="mnext">Next</button><button id="mwalk" class="alt">Walk</button><button id="mbones" class="alt">Skeleton</button><button id="mclose" class="alt">Close</button></nav></div>
+<main id="menu">
+  <section>
+    <h1><span lang="hi">तूफ़ान नगर</span>Toofan Nagar</h1>
+    <p id="blurb">You are Chiku, tiffin runner, part-time auto driver and full-time headache for Gullu Seth, who wants to flatten the old bazaar. Six cities, seven bridges, all open. Take any wheels you like.</p>
+    <div id="go"><button id="play">Loading the city</button><button id="fresh" class="alt" hidden>New game</button><button id="models" class="alt" hidden>3D models</button><button id="mute" class="alt">Sound: on</button><button id="gore" class="alt">Blood: on</button><button id="songs" class="alt">Add my songs</button><button id="nosongs" class="alt" hidden>Remove songs</button><input id="pick" type="file" accept="audio/*" multiple hidden></div>
+    <p id="songnote" role="status" hidden></p>
+    <dl>
+      <div><dt>W A S D</dt><dd>Move and drive</dd></div><div><dt>Mouse</dt><dd>Look around</dd></div><div><dt>E</dt><dd>Enter, exit, chai</dd></div><div><dt>F / click</dt><dd>Punch</dd></div><div><dt>X</dt><dd>Take someone down</dd></div>
+      <div><dt>Q</dt><dd>Throw chappal</dd></div><div><dt>Shift</dt><dd>Sprint</dd></div><div><dt>Space</dt><dd>Jump, handbrake</dd></div><div><dt>H, R, N</dt><dd>Horn, radio, next song</dd></div>
+      <div><dt>T</dt><dd>Fares, in an auto</dd></div><div><dt>M</dt><dd>Map and trains</dd></div><div><dt>C, P</dt><dd>Camera, pause</dd></div><div><dt>B</dt><dd>Fly with the birds</dd></div><div><dt>K</dt><dd>Show skeletons and IK</dd></div><div><dt>G, V, L, I</dt><dd>Film effects, depth, shadows, stats</dd></div>
+    </dl>
+  </section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="load.js"></script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+// Toofan Nagar: picture stage. High-range colour, contact shading, sun shafts, glow, film tone curve, colour grade and edge smoothing.
+class Post {
+  constructor(R, lite) {
+    this.R = R; this.on = true; this.lite = lite; this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.sc = new THREE.Scene(); this.q.frustumCulled = false; this.sc.add(this.q); this.sun = new THREE.Vector3(); this.w = 0;
+    const V = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', M = (u, f) => new THREE.ShaderMaterial({ uniforms: Object.fromEntries(Object.entries(u).map(([k, x]) => [k, { value: x }])), vertexShader: V, fragmentShader: 'varying vec2 v;\n' + f, depthTest: false, depthWrite: false, toneMapped: false });
+    this.ao = M({ D: null, P: new THREE.Vector4(), px: new THREE.Vector2(), sun: new THREE.Vector3() }, `uniform sampler2D D;uniform vec4 P;uniform vec2 px;uniform vec3 sun;
+      float Z(vec2 u){float d=texture2D(D,u).x;return P.x/(P.y-d*P.z);}vec3 at(vec2 u){float z=Z(u);return vec3((u*2.-1.)*vec2(P.w,px.y/px.x*0.+1.)*z,z);}
+      uniform vec2 T;vec3 pos(vec2 u){float z=Z(u);return vec3((u*2.-1.)*T*z,z);}
+      void main(){float d=texture2D(D,v).x;float shaft=0.;if(sun.z>0.){vec2 s=(sun.xy-v)/20.;vec2 u=v+s*fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.2)))*43758.5);for(int i=0;i<20;i++){shaft+=step(.99999,texture2D(D,clamp(u,0.,1.)).x)*(1.-float(i)/26.);u+=s;}shaft/=20.;}
+        if(d>=.99999){gl_FragColor=vec4(1.,shaft,0.,1.);return;}
+        vec3 p=pos(v);vec3 a1=pos(v+vec2(px.x,0.))-p,a2=p-pos(v-vec2(px.x,0.)),b1=pos(v+vec2(0.,px.y))-p,b2=p-pos(v-vec2(0.,px.y));vec3 n=normalize(cross(abs(a1.z)<abs(a2.z)?a1:a2,abs(b1.z)<abs(b2.z)?b1:b2));if(dot(n,p)>0.)n=-n;
+        float o=0.,turn=6.283*fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));
+        for(int k=0;k<2;k++){float R=k==0?.32:1.5;float rs=clamp(R/(p.z*T.y),px.y*2.,.22);float s=0.;for(int i=0;i<8;i++){float a=float(i)*2.3999+turn+float(k),r=sqrt((float(i)+.5)/8.);vec2 u=v+vec2(cos(a)*T.y/T.x,sin(a))*r*rs*.5;vec3 q=pos(u)-p;float l=length(q);s+=max(dot(n,q)/(l+1e-4)-.09-.0015*p.z,0.)*(1.-smoothstep(R*.6,R*1.4,l));}o+=s/8.*(k==0?1.05:1.15);}
+        gl_FragColor=vec4(clamp(1.-o,0.,1.),shaft,0.,1.);}`); this.ao.uniforms.T = { value: new THREE.Vector2() };
+    this.down = M({ S: null, px: new THREE.Vector2(), k: 0 }, `uniform sampler2D S;uniform vec2 px;uniform float k;void main(){vec3 c=vec3(0.);float w=0.;for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){vec3 t=min(texture2D(S,v+vec2(x,y)*px).rgb,vec3(24.));float q=(x==0?2.:1.)*(y==0?2.:1.);if(k>0.)q/=1.+max(t.r,max(t.g,t.b));c+=t*q;w+=q;}c/=w;if(k>0.){float b=max(c.r,max(c.g,c.b));c*=smoothstep(.85,2.2,b);}gl_FragColor=vec4(c,1.);}`);
+    this.up = M({ S: null, px: new THREE.Vector2() }, 'uniform sampler2D S;uniform vec2 px;void main(){vec3 c=vec3(0.);for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)c+=texture2D(S,v+vec2(x,y)*px).rgb*(x==0?2.:1.)*(y==0?2.:1.);gl_FragColor=vec4(c/16.,1.);}'); this.up.blending = THREE.AdditiveBlending; this.up.transparent = true;
+    this.mix = M({ C: null, B: null, A: null, D: null, ex: 1, fx: 1, px: new THREE.Vector2(), t: 0, sunC: new THREE.Color(), nightK: 0, P: new THREE.Vector4() }, `uniform sampler2D C,B,A,D;uniform float ex,fx,t,nightK;uniform vec2 px;uniform vec3 sunC;uniform vec4 P;
+      vec3 aces(vec3 c){c*=ex/.6;c=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*c;vec3 a=c*(c+.0245786)-.000090537,b=c*(.983729*c+.432951)+.238081;c=a/b;return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*c,0.,1.);}
+      float Z(float d){return P.x/(P.y-d*P.z);}
+      void main(){vec3 c=texture2D(C,v).rgb;
+        if(fx>.5){float d=texture2D(D,v).x,z=Z(d);vec2 a=vec2(0.);float w=0.;for(int x=0;x<4;x++)for(int y=0;y<4;y++){vec2 u=v+(vec2(x,y)-1.5)*px*2.;float q=1./(1.+abs(Z(texture2D(D,u).x)-z)*9./max(z*.12,.3));a+=texture2D(A,u).rg*q;w+=q;}a/=w;if(d<.99999)c*=mix(vec3(1.),mix(vec3(.10,.085,.09),vec3(1.),a.x),1.-smoothstep(60.,140.,z));c+=sunC*a.y;}
+        c+=texture2D(B,v).rgb*.055;c=aces(c);
+        float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,.94);c=mix(c,c*c*(3.-2.*c),.22);c*=mix(vec3(.985,1.,1.03),vec3(1.03,1.,.965),smoothstep(.12,.75,l));
+        vec2 e=v-.5;c*=1.-dot(e,e)*.42;c=pow(c,vec3(1./2.2));c+=(fract(sin(dot(gl_FragCoord.xy+t*61.,vec2(12.9898,78.233)))*43758.5453)-.5)*.018;gl_FragColor=vec4(c,1.);}`);
+    this.fxaa = M({ S: null, px: new THREE.Vector2() }, `uniform sampler2D S;uniform vec2 px;float L(vec3 c){return dot(c,vec3(.299,.587,.114));}
+      void main(){vec3 m=texture2D(S,v).rgb;float a=L(texture2D(S,v+vec2(-1,-1)*px).rgb),b=L(texture2D(S,v+vec2(1,-1)*px).rgb),c=L(texture2D(S,v+vec2(-1,1)*px).rgb),d=L(texture2D(S,v+vec2(1,1)*px).rgb),e=L(m),lo=min(e,min(min(a,b),min(c,d))),hi=max(e,max(max(a,b),max(c,d)));if(hi-lo<max(.035,hi*.09)){vec3 s=(texture2D(S,v+vec2(1,0)*px).rgb+texture2D(S,v-vec2(1,0)*px).rgb+texture2D(S,v+vec2(0,1)*px).rgb+texture2D(S,v-vec2(0,1)*px).rgb)*.25;gl_FragColor=vec4(clamp(m+(m-s)*.28,0.,1.),1.);return;}
+        vec2 g=vec2(-((a+b)-(c+d)),(a+c)-(b+d));float r=max((a+b+c+d)*.03125,.0078);g=clamp(g/(min(abs(g.x),abs(g.y))+r),-8.,8.)*px;vec3 A=.5*(texture2D(S,v+g*(1./3.-.5)).rgb+texture2D(S,v+g*(2./3.-.5)).rgb),B=A*.5+.25*(texture2D(S,v-g*.5).rgb+texture2D(S,v+g*.5).rgb);float l=L(B);gl_FragColor=vec4(l<lo||l>hi?A:B,1.);}`);
+  }
+  size(w, h) {
+    if (w === this.w && h === this.h) return; this.w = w; this.h = h; for (const t of this.all || []) t.dispose(); const H = (w, h, o = {}) => new THREE.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), Object.assign({ type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, stencilBuffer: false }, o));
+    this.scn = H(w, h, { depthBuffer: true }); this.scn.depthTexture = new THREE.DepthTexture(w, h); this.scn.depthTexture.type = THREE.UnsignedIntType; this.aoT = H(w / 2, h / 2, { type: THREE.UnsignedByteType }); this.ldr = H(w, h, { type: THREE.UnsignedByteType }); this.bl = []; for (let i = 0, a = w / 2, b = h / 2; i < 6; i++, a /= 2, b /= 2) this.bl.push(H(a, b)); this.all = [this.scn, this.aoT, this.ldr, ...this.bl];
+  }
+  pass(m, to) { this.q.material = m; this.R.setRenderTarget(to); this.R.render(this.sc, this.cam); }
+  render(scene, cam, ex, t = 0, sunDir = null, sunCol = null, amt = 0) {
+    const R = this.R, s = R.getDrawingBufferSize(new THREE.Vector2()); this.size(s.x, s.y); const n = cam.near, f = cam.far, U = m => m.uniforms, P = new THREE.Vector4(n * f, f, f - n, 0), fx = this.on && !this.lite;
+    R.setRenderTarget(this.scn); R.render(scene, cam); const upd = R.shadowMap.autoUpdate; R.shadowMap.autoUpdate = false; if (this.smoke && scene === this.smoke.scene) this.smoke.draw(this, cam, P);
+    if (fx) { const u = U(this.ao); u.D.value = this.scn.depthTexture; u.P.value.copy(P); u.px.value.set(2 / this.w, 2 / this.h); const ty = Math.tan(cam.fov * Math.PI / 360); u.T.value.set(ty * cam.aspect, ty); this.sun.set(0, 0, 0); if (sunDir && amt > .01) { const p = sunDir.clone().multiplyScalar(500).add(cam.position).project(cam); if (p.z < 1 && Math.abs(p.x) < 1.6 && Math.abs(p.y) < 1.6) this.sun.set(p.x * .5 + .5, p.y * .5 + .5, 1); } u.sun.value.copy(this.sun); this.pass(this.ao, this.aoT); }
+    if (this.on) { let src = this.scn; this.bl.forEach((b, i) => { const u = U(this.down); u.S.value = src.texture; u.px.value.set(1 / src.width, 1 / src.height); u.k.value = i ? 0 : 1; this.pass(this.down, b); src = b; }); const ac = R.autoClear; R.autoClear = false; for (let i = 5; i > 0; i--) { const u = U(this.up); u.S.value = this.bl[i].texture; u.px.value.set(1 / this.bl[i].width, 1 / this.bl[i].height); this.pass(this.up, this.bl[i - 1]); } R.autoClear = ac; }
+    const u = U(this.mix); u.C.value = this.scn.texture; u.B.value = this.on ? this.bl[0].texture : null; u.A.value = this.aoT.texture; u.D.value = this.scn.depthTexture; u.ex.value = ex; u.fx.value = fx ? 1 : 0; u.px.value.set(1 / this.w, 1 / this.h); u.t.value = t % 10; u.P.value.copy(P); if (sunCol) u.sunC.value.copy(sunCol).multiplyScalar(this.sun.z * amt); else u.sunC.value.set(0); this.pass(this.mix, this.ldr);
+    U(this.fxaa).S.value = this.ldr.texture; U(this.fxaa).px.value.set(1 / this.w, 1 / this.h); this.pass(this.fxaa, null); R.shadowMap.autoUpdate = upd;
+  }
+}
