@@ -104,6 +104,7 @@ function animate(p, sp, dt) {
   if (p.punch > 0) { p.punch -= dt; const q = Math.sin(clamp(p.punch / .3, 0, 1) * Math.PI), h = p.hand ? p.aL : p.aR, e = p.hand ? p.eL : p.eR, o = p.hand ? p.eR : p.eL, ou = p.hand ? p.aR : p.aL; h.rotation.set(-1.5 * q, 0, 0); e.rotation.x = -.16 - (1 - q) * 1.5; ou.rotation.x = -.55; o.rotation.x = -1.9; p.body.rotation.y = (p.hand ? -1 : 1) * .5 * q; p.pelvis.rotation.y += (p.hand ? -1 : 1) * .18 * q; curl(p, 0, 1.45); curl(p, 1, 1.45); for (const b of [p.hL, p.hR]) b.rotation.set(0, 0, 0); }
   if (dt) { // blinking, and a mouth that moves when talking, shouting or hit
     p.bt = (p.bt === undefined ? Math.random() * 4 : p.bt) - dt; if (p.bt < 0) p.bt = 1.8 + Math.random() * 4; const b = p.bt < .16 ? 1 - Math.abs(p.bt - .08) / .08 : 0; p.lid = Math.max(b, p.down ? .92 : 0, p.snap > 0 ? .7 : 0); const T = p.talk > 0 ? (p.talk -= dt, .25 + .55 * Math.abs(Math.sin(p.idle * 9.5) * Math.sin(p.idle * 4.3 + 1))) : p.snap > 0 ? .8 : p.punch > 0 ? .55 : p.flee > 0 ? .5 + .3 * Math.sin(p.idle * 7) : 0; p.jaw = lerp(p.jaw || 0, T, Math.min(1, dt * 16));
+    if (p.squat) Moves.squat(p, p.squat);
     p.far = !p.flat && !p.close && hyp(p.g.position.x - RIG.P.x, p.g.position.z - RIG.P.z) > RIG.reach; if (!p.far) rigGaze(p, p.gaze, dt); rigWalk(p, sp, dt, mv, run); }
 }
 // close the fingers of one hand: 0 flat, 1.45 a fist
