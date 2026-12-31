@@ -23,7 +23,7 @@ vec3 inside(vec3 ro,vec3 rd,vec3 paint){
   vec3 c=vec3(0.,(cabA.y+cabA.z)*.5,(cabB.x+.35+cabB.y)*.5),h=vec3(cabA.x+.04,(cabA.z-cabA.y)*.5,(cabB.x+.35-cabB.y)*.5),e=(sign(rd)*h-(ro-c))/rd;float tx=max(.02,min(e.x,min(e.y,e.z))),t=.03;vec2 d=vec2(1.);
   for(int i=0;i<26;i++){d=cabin(ro+rd*t);if(d.x<.004||t>tx)break;t+=max(d.x,.008);}
   vec3 lit=(skyT*.35+skyB*.65)*.30+sunC*.035;
-  if(t<tx){vec3 p=ro+rd*t;vec2 k=vec2(.006,0.);vec3 n=normalize(vec3(cabin(p+k.xyy).x,cabin(p+k.yxy).x,cabin(p+k.yyx).x)-d.x);float up=.42+.38*n.y+.20*abs(n.x);vec3 b=vec3(.035,.033,.034);
+  if(t<tx){vec3 p=ro+rd*t;vec2 k=vec2(.006,0.);vec3 n=normalize(vec3(cabin(p+k.xyy).x,cabin(p+k.yxy).x,cabin(p+k.yyx).x)-d.x+vec3(1e-5,2e-5,1e-5));float up=.42+.38*n.y+.20*abs(n.x);vec3 b=vec3(.035,.033,.034);
     if(d.y<1.5)b=mix(vec3(.055,.050,.046),vec3(.09,.078,.064),smoothstep(-.1,.1,sin(p.x*60.))*.25);else if(d.y<2.5)b=vec3(.020);else if(d.y<3.5)b=vec3(.014);else if(d.y<4.5)b=mix(vec3(.30,.32,.34),vec3(.16,.09,.06),fract(paint.g*7.3+paint.b*3.1));else if(d.y<5.5)b=vec3(.20,.098,.058);else b=vec3(.011,.009,.008);
     return b*lit*up*2.4*smoothstep(cabA.y-.1,cabA.w+.35,p.y+.25);}
   vec3 p=ro+rd*tx;float pil=smoothstep(.05,.03,abs(p.z-cabB.z+.28));if(p.y>cabA.w+.03&&p.y<cabA.z-.07&&pil<.5){vec3 s=mix(skyB,skyT,smoothstep(.0,.6,rd.y))*.62;return rd.y<-.03?vec3(.085,.080,.074)*(skyB*.8+sunC*.25):s;}
@@ -59,7 +59,7 @@ vRO=(inverse(oM)*vec4(cameraPosition,1.)).xyz;`);
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat=(fl==1.||fl==3.)?1.-smoothstep(.42,.75,rr):fl==2.?1.:0.;');
   }; m.customProgramCacheKey = () => 'car'; return m;
 }
-const CARMAT = {}, CARGEO = {}; for (const n in ASSETS.cars) { CARGEO[n] = [unpackCar(n, 0), ASSETS.cars[n][1] ? unpackCar(n, 1) : null]; if (CARS_SKIN(n)) CARMAT[n] = carMat(n); } function CARS_SKIN(n) { return !!ASSETS.tex[n + '_a']; } CARMAT.base = carMat('hatch');
+const CARMAT = {}, CARGEO = {}; for (const n in ASSETS.cars) { CARGEO[n] = [unpackCar(n, 0), ASSETS.cars[n][1] ? unpackCar(n, 1) : null, ASSETS.bin[n + 2] ? unpackCar(n, 2) : null]; if (CARS_SKIN(n)) CARMAT[n] = carMat(n); } function CARS_SKIN(n) { return !!ASSETS.tex[n + '_a']; } CARMAT.base = carMat('hatch');
 
 // ---------- people ----------
 const BONES = ['pelvis', 'chest', 'head', 'uaL', 'faL', 'uaR', 'faR', 'thL', 'shL', 'ftL', 'thR', 'shR', 'ftR'], PARENT = [-1, 0, 1, 1, 3, 1, 5, 0, 7, 8, 0, 10, 11, 4, 6, 13, 14], NB = 17, ROWS = 256, BW = NB * 3 + 2;
@@ -136,7 +136,7 @@ class Crowd {
   begin(cam) { this.eye.copy(cam.position); for (const p of this.pools.values()) p.n = 0; for (const k in this.folk) this.folk[k].n = 0; this.copies = this.rows = 0; }
   add(o) {
     if (!o.visible) return; if (o.userData.person) this.person(o.userData.person);
-    if (o.isMesh) { let g = o.geometry; const f = o.userData.far; if (f && this.eye.distanceTo(_off.setFromMatrixPosition(o.matrixWorld)) > this.carNear) g = f; const k = g.id + '_' + o.material.id; let p = this.pools.get(k); if (!p) this.pools.set(k, p = { n: 0, cap: 0 }); if (p.n === p.cap) this.grow(p, o, g); o.matrixWorld.toArray(p.m.instanceMatrix.array, p.n * 16); const t = o.userData.tint; if (t) p.t.array.set([t.r + (o.userData.occ ? 2 : 0), t.g, t.b], p.n * 3); p.n++; this.copies++; }
+    if (o.isMesh) { let g = o.geometry; const f = o.userData.far; if (f) { const d = this.eye.distanceTo(_off.setFromMatrixPosition(o.matrixWorld)); if (d > this.carNear) g = f; else if (d > 9 && o.userData.mid) g = o.userData.mid; } const k = g.id + '_' + o.material.id; let p = this.pools.get(k); if (!p) this.pools.set(k, p = { n: 0, cap: 0 }); if (p.n === p.cap) this.grow(p, o, g); o.matrixWorld.toArray(p.m.instanceMatrix.array, p.n * 16); const t = o.userData.tint; if (t) p.t.array.set([t.r + (o.userData.occ ? 2 : 0), t.g, t.b], p.n * 3); p.n++; this.copies++; }
     for (const c of o.children) this.add(c);
   }
   grow(p, o, g) { const old = p.m, ot = p.t; p.cap = p.cap ? p.cap * 2 : 4; const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(g.index); p.t = new THREE.InstancedBufferAttribute(new Float32Array(p.cap * 3).fill(1), 3); q.setAttribute('tint', p.t); p.m = new THREE.InstancedMesh(q, o.material, p.cap); p.m.castShadow = o.castShadow; p.m.receiveShadow = o.material !== MAT.glow; p.m.frustumCulled = false; p.m.matrixAutoUpdate = false; if (old) { p.m.instanceMatrix.array.set(old.instanceMatrix.array); p.t.array.set(ot.array); this.scene.remove(old); old.dispose(); } this.scene.add(p.m); }

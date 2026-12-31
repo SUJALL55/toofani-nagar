@@ -1,5 +1,6 @@
 """Exact hard-surface parts: turned, swept, lofted and rounded shapes. A mesh is (points, normals, triangles)."""
-import numpy as np
+import os,numpy as np
+LITE=bool(os.environ.get('LITE'))
 A=np.abs; PI=np.pi
 def wind(V,N,T):
     T=np.asarray(T); fn=np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]]); ar=np.linalg.norm(fn,axis=1); f=(fn*N[T].sum(1)).sum(1)<0; T=T.copy(); T[f]=T[f][:,[0,2,1]]; return V,N,T[ar>1e-12]
@@ -22,6 +23,7 @@ def grid(P,cu=False,cv=True,out=None):
     return wind(V,N,quads(*P.shape[:2],cu,cv))
 def lathe(prof,n=64,crease=.55,inward=False,a0=0,a1=2*PI):
     """turn an (x, r) outline round the x axis, keeping its corners sharp"""
+    if LITE and n>12: n=max(12,int(n*.55))
     p=np.array(prof,float); d=np.diff(p,axis=0); d/=np.linalg.norm(d,axis=1,keepdims=True)+1e-12; runs=[[0]]
     for i in range(1,len(p)-1):
         runs[-1].append(i)
@@ -38,6 +40,9 @@ def frames(p,closed=False):
     U=np.array(U); return t,U,np.cross(t,U)
 def tube(p,r,n=10,closed=False,cap=True,flat=None):
     """round bar along a path; flat squashes it (width, height)"""
+    if LITE:
+        n=min(n,6) if n>4 else n; p=np.array(p,float); r=np.broadcast_to(np.asarray(r,float),(len(p),))
+        if len(p)>24: k=np.arange(0,len(p),2); k=k if closed or k[-1]==len(p)-1 else np.r_[k,len(p)-1]; p,r=p[k],r[k]
     p=np.array(p,float); r=np.broadcast_to(np.asarray(r,float),(len(p),)); t,u,w=frames(p,closed); a=np.arange(n)/n*2*PI; fu,fw=flat or (1,1); d=np.cos(a)[None,:,None]*u[:,None]*fu+np.sin(a)[None,:,None]*w[:,None]*fw; e=np.cos(a)[None,:,None]*u[:,None]/fu+np.sin(a)[None,:,None]*w[:,None]/fw; e/=np.linalg.norm(e,axis=-1,keepdims=True); V=p[:,None]+d*r[:,None,None]; L=[wind(V.reshape(-1,3),e.reshape(-1,3),quads(len(p),n,closed,True))]
     if cap and not closed:
         for k,s in((0,-1),(-1,1)): q=np.concatenate([V[k],p[k:k+1] if k==0 else p[-1:]]); L.append(wind(q,np.broadcast_to(t[k]*s,q.shape).copy(),[(i,(i+1)%n,n) for i in range(n)]))
@@ -52,6 +57,7 @@ def arc(pts,n=6): # rounded path through corner points
 def ring(c,R,r,ax='z',n=48,m=10):
     a=np.arange(n)/n*2*PI; z=0*a; q={'z':(np.cos(a)*R,np.sin(a)*R,z),'x':(z,np.cos(a)*R,np.sin(a)*R),'y':(np.cos(a)*R,z,np.sin(a)*R)}[ax]; return tube(np.stack(q,1)+np.array(c,float),r,m,closed=True)
 def rbox(c,h,b=.01,k=3):
+    if LITE: k=1
     """box with rounded edges: c centre, h half sizes, b radius"""
     h=np.array(h,float); b=min(b,h.min()*.98); q=np.linspace(0,PI/2,k+1); la=np.r_[q-PI/2,q]; sy=np.r_[-np.ones(k+1),np.ones(k+1)]; lo=np.concatenate([q+i*PI/2 for i in range(4)]); sx=np.repeat([1,-1,-1,1],k+1); sz=np.repeat([1,1,-1,-1],k+1); n=np.stack([np.cos(la)[:,None]*np.cos(lo),np.broadcast_to(np.sin(la)[:,None],(len(la),len(lo))),np.cos(la)[:,None]*np.sin(lo)],-1); s=np.stack([np.broadcast_to(sx,n.shape[:2]),np.broadcast_to(sy[:,None],n.shape[:2]),np.broadcast_to(sz,n.shape[:2])],-1)
     V=(s*(h-b)+n*b); L=[wind(V.reshape(-1,3),n.reshape(-1,3),quads(len(la),len(lo),False,True))]

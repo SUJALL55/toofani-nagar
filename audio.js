@@ -28,7 +28,7 @@ const Snd = {
     S(this.sg.gain, on ? siren * .07 : 0); this.sir.frequency.setValueAtTime(620 + Math.sin(t * 5) * 210, t); S(this.rg.gain, on ? wet * .12 : 0); S(this.mus.gain, on && playing ? .3 : 0); this.play(playing && on);
   },
   play(go) {
-    const a = this.ac, s = this.stations[this.station]; Mine.run(!!s.mine && go); if (Sad.bus) Sad.bus.gain.setTargetAtTime(s.sad && go ? 2.6 : 0, a.currentTime, .12); if (s.sad) { if (go) Sad.run(a, this.mus); return; } if (!s.bpm || !go) { this.next = Math.max(this.next, a.currentTime + .05); return; }
+    const a = this.ac, s = this.stations[this.station]; Mine.run(!!s.mine && go); Drive.run(!!s.drive && go); Clip.ready(); if (Sad.bus) Sad.bus.gain.setTargetAtTime(s.sad && go ? 2.6 : 0, a.currentTime, .12); if (s.sad) { if (go) Sad.run(a, this.mus); return; } if (!s.bpm || !go) { this.next = Math.max(this.next, a.currentTime + .05); return; }
     if (this.next < a.currentTime) this.next = a.currentTime + .05;
     const d = 60 / s.bpm / 4, hz = n => 440 * 2 ** ((n - 69) / 12), note = k => s.root + 12 + s.sc[((k % s.sc.length) + s.sc.length) % s.sc.length] + 12 * Math.floor(k / s.sc.length);
     while (this.next < a.currentTime + .15) {

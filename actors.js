@@ -10,7 +10,7 @@ const CARS = {
   bus: { name: 'City bus 42', max: 22, acc: 7, turn: 1.35, grip: 7, w: 2.6, len: 8.6, mass: 5, hp: 320, wr: .55, wheels: [[-1.1, 2.8], [1.1, 2.8], [-1.1, -2.6], [1.1, -2.6]], cols: ['#a3271c', '#1f5788'] }
 };
 const blackMat = new THREE.MeshStandardMaterial({ color: 0x0b0908, roughness: .95 }), WHEEL = { scooter: 'scoot', auto: 'steel', hatch: 'alloy', taxi: 'steel', suv: 'alloy', jeep: 'steel', truck: 'heavy', bus: 'heavy' };
-const srgb = c => new THREE.Color(c).convertSRGBToLinear(), piece = (n, tint, mat) => { const [a, b] = CARGEO[n], m = new THREE.Mesh(a, mat || CARMAT[n] || CARMAT.base); m.userData.far = b; if (tint) m.userData.tint = tint; m.castShadow = true; return m; };
+const srgb = c => new THREE.Color(c).convertSRGBToLinear(), piece = (n, tint, mat) => { const [a, b, mid] = CARGEO[n], m = new THREE.Mesh(a, mat || CARMAT[n] || CARMAT.base); m.userData.far = b; m.userData.mid = mid; if (tint) m.userData.tint = tint; m.castShadow = true; return m; };
 // a vehicle as posable parts: sculpted body, wheels and, on the jeep, a flashing light bar
 function carParts(type, col) {
   const t = CARS[type], g = new THREE.Group(), body = piece(type, srgb(col)), lights = new THREE.Group(); g.add(body, lights);

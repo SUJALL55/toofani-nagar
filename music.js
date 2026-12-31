@@ -54,15 +54,29 @@ const Mine = {
   async load() { try { const db = await this.open(); this.list = await new Promise((ok, no) => { const q = db.transaction('songs').objectStore('songs').getAll(); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); } catch (e) { } this.changed && this.changed(); },
   async add(files) { const L = [...files].filter(f => /^audio\//.test(f.type) || /\.(mp3|m4a|aac|ogg|opus|wav|flac)$/i.test(f.name)).map(f => ({ name: f.name.replace(/\.[^.]+$/, '').slice(0, 60), blob: f })); this.list.push(...L); let kept = true; try { const db = await this.open(); await new Promise((ok, no) => { const t = db.transaction('songs', 'readwrite'); for (const s of L) t.objectStore('songs').add(s); t.oncomplete = ok; t.onerror = t.onabort = () => no(t.error); }); } catch (e) { kept = false; } this.changed && this.changed(); return [L.length, kept]; },
   async clear() { this.list = []; this.k = 0; if (this.el) { this.el.pause(); this.el.removeAttribute('src'); this.cur = null; } try { (await this.open()).transaction('songs', 'readwrite').objectStore('songs').clear(); } catch (e) { } this.changed && this.changed(); },
-  run(go) { if (!this.el) { this.el = new Audio(); this.el.volume = .55; this.el.onended = () => { this.k = (this.k + 1) % this.list.length; Radio.say(); }; this.el.onerror = () => { if (this.cur && !this.cur.bad) { this.cur.bad = true; Radio.told && Radio.told('"' + this.cur.name + '" would not play. Skipping it.'); this.k = (this.k + 1) % this.list.length; } }; } const s = this.list[this.k]; if (!go || !s || s.bad) { if (!this.el.paused) this.el.pause(); return; } if (this.cur !== s || this.el.ended) { if (this.url) URL.revokeObjectURL(this.url); this.cur = s; this.el.src = this.url = URL.createObjectURL(s.blob); } if (this.el.paused && !this.wait) { this.wait = true; this.el.play().catch(() => { }).then(() => setTimeout(() => this.wait = false, 400)); } }
+  run(go) { if (!this.el) { this.el = new Audio(); this.el.volume = this.vol || .55; this.el.onended = () => { this.k = (this.k + 1) % this.list.length; Radio.say(); }; this.el.onerror = () => { if (this.cur && !this.cur.bad) { this.cur.bad = true; Radio.told && Radio.told('"' + this.cur.name + '" would not play. Skipping it.'); this.k = (this.k + 1) % this.list.length; } }; } const s = this.list[this.k]; if (!go || !s || s.bad) { if (!this.el.paused) this.el.pause(); return; } if (this.cur !== s || this.el.ended) { if (this.url) URL.revokeObjectURL(this.url); this.cur = s; this.el.src = this.url = URL.createObjectURL(s.blob); } if (this.el.paused && !this.wait) { this.wait = true; this.el.play().catch(() => { }).then(() => setTimeout(() => this.wait = false, 400)); } }
 };
+// recordings the player keeps in the my-audio folder on their own computer: throw.mp3 for the chappal, drive.mp3 for the road.
+// The folder is left out of git and of the online copy, so anywhere else the game falls back to its own sounds.
+const Drive = { ...Mine, list: [], el: null, vol: .4 };
+const Clip = {
+  buf: null, src: null, raw: null,
+  play() { const a = Snd.ac; if (!a || !Snd.on || !this.buf) return false; this.stop(); const s = this.src = a.createBufferSource(), g = this.g = a.createGain(); s.buffer = this.buf; g.gain.value = 1.7; s.connect(g); g.connect(Snd.out); s.onended = () => { if (this.src === s) this.src = null; }; s.start(0, .12); this.n = (this.n || 0) + 1; return true; },
+  stop() { if (!this.src) return; const s = this.src, t = Snd.ac.currentTime; this.src = null; this.g.gain.setTargetAtTime(0, t, .012); s.stop(t + .07); },
+  ready() { if (this.raw && Snd.ac) { const r = this.raw; this.raw = null; Snd.ac.decodeAudioData(r, b => this.buf = b, () => { }); } }
+};
+const Own = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? Promise.all([
+  fetch('my-audio/throw.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => { Clip.raw = b; Clip.ready(); }).catch(() => { }),
+  fetch('my-audio/drive.mp3').then(r => r.ok ? r.blob() : null).then(b => { if (b) Drive.list.push({ name: 'Saajna', blob: b }); }).catch(() => { })
+]) : Promise.resolve();
 const Radio = {
+  empty: s => s.mine ? !Mine.list.length : s.drive ? !Drive.list.length : false,
   get st() { return Snd.stations[Snd.station]; }, told: null,
-  title() { const s = this.st; return s.sad ? s.name + ': ' + Sad.songs[Sad.k].name : s.mine ? 'My songs: ' + (Mine.list.length ? Mine.list[Mine.k].name : 'none added yet') : s.name; },
+  title() { const s = this.st; return s.sad ? s.name + ': ' + Sad.songs[Sad.k].name : s.drive ? s.name + ': Saajna' : s.mine ? 'My songs: ' + (Mine.list.length ? Mine.list[Mine.k].name : 'none added yet') : s.name; },
   say() { if (this.told && this.live) this.told('♪ ' + this.title()); },
-  turn() { do Snd.station = (Snd.station + 1) % Snd.stations.length; while (this.st.mine && !Mine.list.length); this.keep(); this.say(); },
-  skip() { if (this.st.sad) Sad.k = (Sad.k + 1) % Sad.songs.length; else if (this.st.mine && Mine.list.length) { Mine.k = (Mine.k + 1) % Mine.list.length; if (Mine.list.length === 1 && Mine.el) Mine.el.currentTime = 0; } else return; this.say(); },
-  keep() { try { localStorage.setItem('toofan-radio', this.st.name); } catch (e) { } },
-  recall() { let n = null; try { n = localStorage.getItem('toofan-radio'); } catch (e) { } const i = Snd.stations.findIndex(s => s.name === n && !(s.mine && !Mine.list.length)); Snd.station = i >= 0 ? i : Snd.stations.findIndex(s => Mine.list.length ? s.mine : s.sad); }
+  turn() { do Snd.station = (Snd.station + 1) % Snd.stations.length; while (this.empty(this.st)); this.keep(); this.say(); },
+  skip() { if (this.st.sad) Sad.k = (Sad.k + 1) % Sad.songs.length; else if (this.st.mine && Mine.list.length) { Mine.k = (Mine.k + 1) % Mine.list.length; if (Mine.list.length === 1 && Mine.el) Mine.el.currentTime = 0; } else if (this.st.drive && Drive.el) Drive.el.currentTime = 0; else return; this.say(); },
+  keep() { try { localStorage.setItem(Drive.list.length ? 'toofan-radio-own' : 'toofan-radio', this.st.name); } catch (e) { } },
+  recall() { let n = null; try { n = localStorage.getItem(Drive.list.length ? 'toofan-radio-own' : 'toofan-radio'); } catch (e) { } const i = Snd.stations.findIndex(s => s.name === n && !this.empty(s)); Snd.station = i >= 0 ? i : Snd.stations.findIndex(s => Drive.list.length ? s.drive : Mine.list.length ? s.mine : s.sad); }
 };
-Snd.stations.unshift({ name: 'My songs', mine: true }, { name: 'Dard FM', sad: true });
+Snd.stations.unshift({ name: 'My songs', mine: true }, { name: 'Dard FM', sad: true }); Snd.stations.push({ name: 'I Me Aur Main', drive: true });

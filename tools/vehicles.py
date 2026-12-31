@@ -4,14 +4,16 @@ from concurrent.futures import ProcessPoolExecutor
 from sdf import *
 from atlas import Atlas
 import parts as Q
+LITE=bool(os.environ.get('LITE')) # lighter near models for phones
 A=np.abs
 # kind: colour, roughness, metalness, flag (0 plain, 1 painted body with skin, 2 lamp, 3 painted body without skin)
 K={'body':('#ffffff',.30,.15,1),'paint':('#ffffff',.30,.15,3),'dark':('#17181a',.7,0,0),'rubber':('#121213',.88,0,0),'chrome':('#d6dade',.12,1,0),'steel':('#5a6067',.42,.9,0),'under':('#0d0d0e',.95,0,0),'seat':('#3a2320',.52,0,0),'seat2':('#6d2630',.5,0,0),'cloth':('#c8a878',.95,0,0),'sack':('#b59a6c',.97,0,0),'wood':('#6b4326',.75,0,0),'canvas':('#e0aa12',.72,0,0),
- 'white':('#e9ebe6',.08,0,2),'red':('#b3120e',.12,0,2),'amber':('#e2780c',.12,0,2),'blue':('#1537c8',.12,0,2),'sign':('#f3c23a',.3,0,2),'hide':('#ffffff',.82,0,4),'hoof':('#2a1f19',.7,0,0),'horn':('#cbb98f',.45,0,0),'nose':('#8a5f55',.35,0,0),'cowdark':('#8f7f73',.85,0,4),'mari':('#e8780a',.9,0,0),'mari2':('#f0b414',.9,0,0),'plain':('#e8e6dc',.4,0,0),'yellow':('#e3ab17',.45,0,0),'black':('#0c0c0d',.3,0,0),'canjer':('#3f4a34',.55,.1,0),'mirror':('#c9d3da',.04,1,0),'trim':('#121213',.48,0,0),'alloy':('#aeb4ba',.26,1,0),'wheelp':('#43484e',.38,.85,0),'disc':('#7d8186',.34,1,0),'brass':('#b8893a',.24,1,0),'gauge':('#f1efe6',.35,0,0),'rope':('#b99b62',.95,0,0),'cream':('#eadfc4',.6,0,0)}
+ 'white':('#e9ebe6',.08,0,2),'red':('#b3120e',.12,0,2),'amber':('#e2780c',.12,0,2),'blue':('#1537c8',.12,0,2),'sign':('#f3c23a',.3,0,2),'hide':('#ffffff',.82,0,4),'hoof':('#2a1f19',.7,0,0),'horn':('#cbb98f',.45,0,0),'nose':('#8a5f55',.35,0,0),'cowdark':('#8f7f73',.85,0,4),'mari':('#e8780a',.9,0,0),'mari2':('#f0b414',.9,0,0),'plain':('#e8e6dc',.4,0,0),'yellow':('#e3ab17',.45,0,0),'black':('#0c0c0d',.3,0,0),'canjer':('#3f4a34',.55,.1,0),'mirror':('#c9d3da',.04,1,0),'trim':('#121213',.48,0,0),'alloy':('#aeb4ba',.26,1,0),'wheelp':('#43484e',.38,.85,0),'disc':('#7d8186',.34,1,0),'brass':('#b8893a',.24,1,0),'gauge':('#f1efe6',.35,0,0),'rope':('#b99b62',.95,0,0),'cream':('#eadfc4',.6,0,0),'gold':('#e0a51c',.38,.1,0),'cal':('#8e1712',.36,.2,0),'cal2':('#27406b',.45,.2,0)}
 def hexc(s): return [int(s[i:i+2],16) for i in(1,3,5)]
 class Build:
     def __init__(s,name,L,W,H): s.name=name; s.at=Atlas(L,W,H,2048); s.parts=[[],[]]
     def add(s,f,lo,hi,h,kind,tris,far=None,under=None,plain=None):
+        if LITE and tris: tris=int(tris*(.42 if tris>9000 else .6))
         if tris==60 and far==14: return # number plates are exact parts now
         for lod,t in ((0,tris),(1,far)):
             if not t: continue
@@ -81,32 +83,32 @@ def car(t):
     def body(x,y,z,cut=True):
         b=shell(x,y,z); ax=A(x); f=1e9
         for w in(wz,-wz):
-            r=hyp(y-wr,z-w); fl=np.maximum(np.maximum(A(r-ra-.012)-(.045 if t in('suv','jeep') else .022),ax-W2-(.035 if t in('suv','jeep') else .005)),-(ax-W2+.13)); b=smin(b,np.maximum(fl,-(y-wr+.12)),.05)
+            pass # the raised lip is an exact part, see fittings.arch
         if not cut: return b
-        for w in(wz,-wz): b=smax(b,-smax(hyp(y-wr,z-w)-ra-.018,-(ax-W2+.42),.02),.012)
+        for w in(wz,-wz): b=smax(b,-smax(hyp(y-wr,z-w)-ra-.010,-(ax-W2+.42),.02),.012)
         return b
     und=lambda c,F:((F[:,1]<-.6)&(c[:,1]<wr+.3)&(A(c[:,0])<W2-.05))|((np.minimum(hyp(c[:,1]-wr,c[:,2]-wz),hyp(c[:,1]-wr,c[:,2]+wz))<ra+.03)&(A(c[:,0])<W2-.03)&(shell(c[:,0],c[:,1],c[:,2])<-.022))
-    B.add(body,(-W2-.05,.1,-H-.02),(W2+.05,S['H']+.02,H+.02),.019,'body',30000,2200,und)
+    B.add(body,(-W2-.05,.1,-H-.02),(W2+.05,S['H']+.02,H+.02),.014,'body',46000,2200,und)
     from fittings import car_fittings
     conf=lambda off,sh,h,kind,tris,lo,hi,far=None:B.add(lambda x,y,z:smax(shell(x,y,z)-off,sh(x,y,z),.006),lo,hi,h,kind,tris,far)
     F0=(-W2,.2,H-.75); F1=(W2,1.2,H+.06); R0=(-W2-.04,.2,-H-.08); R1=(W2+.04,1.4,-H+.6)
-    zf=lambda z:-(z-H+.7); zr=lambda z:(z+H-.55); bx=lambda u,v,cu,cv,a,b,r:hyp(np.maximum(A(u-cu)-a+r,0),np.maximum(A(v-cv)-b+r,0))+np.minimum(np.maximum(A(u-cu)-a+r,A(v-cv)-b+r),0)-r
+    zf=lambda z:-(z-H+dict(hatch=.30,suv=.36).get(t,.7)); zr=lambda z:(z+H-.55); bx=lambda u,v,cu,cv,a,b,r:hyp(np.maximum(A(u-cu)-a+r,0),np.maximum(A(v-cv)-b+r,0))+np.minimum(np.maximum(A(u-cu)-a+r,A(v-cv)-b+r),0)-r
     ln=lambda u,v,p,q,w:cap(u,v,0*u,(*p,0),(*q,0),w)
     if t=='hatch':
         conf(.007,lambda x,y,z:np.maximum(bx(A(x)+.35*(y-.66),y,.60,.66,.165,.075,.05),zf(z)),.014,'white',700,F0,F1,120); conf(.010,lambda x,y,z:np.maximum(bx(x,y,0,.665,.36,.035,.03),zf(z)),.014,'black',500,F0,F1,60); conf(.016,lambda x,y,z:np.maximum(bx(x,y,0,.70,.36,.007,.006),zf(z)),.012,'chrome',500,F0,F1); conf(.008,lambda x,y,z:np.maximum(bx(x,y,0,.38,.5,.075,.06),zf(z)),.018,'black',600,F0,F1,80); conf(.007,lambda x,y,z:np.maximum(bx(A(x),y,.66,.37,.05,.05,.05),zf(z)),.013,'white',400,F0,F1)
-        conf(.016,lambda x,y,z:np.maximum(bx(A(x),y,.68+.0*y,.92,.075,.14,.05),zr(z)),.012,'red',2600,R0,R1,120); conf(.008,lambda x,y,z:np.maximum(bx(x,y,0,.36,.56,.07,.05),zr(z)),.018,'black',600,R0,R1,80)
+        conf(.016,lambda x,y,z:np.maximum(bx(A(x),y,.68+.0*y,.92,.075,.14,.05),zr(z)),.008,'red',5200,R0,R1,120); conf(.008,lambda x,y,z:np.maximum(bx(x,y,0,.36,.56,.07,.05),zr(z)),.018,'black',600,R0,R1,80)
     elif t=='taxi':
-        for q in(1,): B.mir(lambda x,y,z:ell(x,y,z,(.63,.705,2.02),(.115,.115,.09)),(.48,.56,1.85),(.78,.85,2.13),.014,'white',700,110)
-        B.mir(lambda x,y,z:smax(A(hyp(x-.63,y-.705)-.125)-.014,A(z-2.035)-.03,.01),(.46,.54,1.98),(.80,.87,2.09),.011,'chrome',900,90); conf(.006,lambda x,y,z:np.maximum(bx(x,y,0,.66,.44,.13,.05),zf(z)),.016,'black',500,F0,F1,60)
-        conf(.022,lambda x,y,z:np.maximum(np.maximum(bx(x,y,0,.66,.44,.13,.05),A((y-.66)-np.round((y-.66)/.048)*.048)-.009),zf(z)),.012,'chrome',2600,F0,F1,160); conf(.03,lambda x,y,z:np.maximum(A(bx(x,y,0,.66,.455,.145,.06))-.012,zf(z)),.012,'chrome',900,F0,F1,90)
+        for q in(1,): pass
+        pass; conf(.006,lambda x,y,z:np.maximum(bx(x,y,0,.66,.44,.13,.05),zf(z)),.016,'black',500,F0,F1,60)
+        pass; pass
         B.mir(lambda x,y,z:rbox(x,y,z,(.74,.74,-2.02),(.07,.13,.07),.045),(.64,.58,-2.12),(.85,.9,-1.92),.014,'red',600,100); pass
         B.add(lambda x,y,z:rbox(x,y,z,(0,1.61,-.28),(.26,.075,.085),.03),(-.3,1.5,-.4),(.3,1.72,-.16),.016,'sign',500,90); conf(.012,lambda x,y,z:np.maximum(ln(x,z,(0,1.15),(0,1.98),.012),-(y-.8)),.014,'chrome',300,(-.05,.8,1.05),(.05,1.1,2.1))
     elif t=='suv':
-        conf(.008,lambda x,y,z:np.maximum(bx(A(x)+.25*(y-.92),y,.76,.92,.16,.065,.03),zf(z)),.014,'white',700,F0,F1,110); conf(.010,lambda x,y,z:np.maximum(bx(x,y,0,.88,.52,.135,.05),zf(z)),.016,'black',500,F0,F1,70); conf(.028,lambda x,y,z:np.maximum(np.maximum(bx(x,y,0,.88,.52,.135,.05),A(x-np.round(x/.115)*.115)-.014),zf(z)),.013,'chrome',2600,F0,F1,170); conf(.03,lambda x,y,z:np.maximum(A(bx(x,y,0,.88,.535,.15,.06))-.014,zf(z)),.013,'chrome',900,F0,F1,90)
-        conf(.012,lambda x,y,z:np.maximum(bx(x,y,0,.55,.6,.07,.05),zf(z)),.018,'black',600,F0,F1,80); conf(.014,lambda x,y,z:np.maximum(bx(x,y,0,.425,.5,.028,.02),zf(z)),.014,'chrome',500,F0,F1,60); conf(.016,lambda x,y,z:np.maximum(bx(A(x),y,.91,1.12,.05,.20,.03),zr(z)),.012,'red',2600,R0,R1,120); conf(.012,lambda x,y,z:np.maximum(bx(x,y,0,.52,.7,.08,.05),zr(z)),.02,'black',500,R0,R1,70)
+        conf(.008,lambda x,y,z:np.maximum(bx(A(x)+.25*(y-.92),y,.76,.92,.16,.065,.03),zf(z)),.014,'white',700,F0,F1,110); conf(.010,lambda x,y,z:np.maximum(bx(x,y,0,.88,.52,.135,.05),zf(z)),.016,'black',500,F0,F1,70); pass; pass
+        conf(.012,lambda x,y,z:np.maximum(bx(x,y,0,.55,.6,.07,.05),zf(z)),.018,'black',600,F0,F1,80); conf(.014,lambda x,y,z:np.maximum(bx(x,y,0,.425,.5,.028,.02),zf(z)),.014,'chrome',500,F0,F1,60); conf(.016,lambda x,y,z:np.maximum(bx(A(x),y,.91,1.12,.05,.20,.03),zr(z)),.008,'red',5200,R0,R1,120); conf(.012,lambda x,y,z:np.maximum(bx(x,y,0,.52,.7,.08,.05),zr(z)),.02,'black',500,R0,R1,70)
         B.mir(lambda x,y,z:np.minimum(cap(x,y,z,(.70,1.905,.25),(.70,1.92,-1.6),.018),np.minimum(cap(x,y,z,(.70,1.84,.2),(.70,1.905,.25),.02),cap(x,y,z,(.70,1.85,-1.62),(.70,1.92,-1.6),.02))),(.64,1.8,-1.7),(.76,1.96,.32),.016,'chrome',500,70); B.mir(lambda x,y,z:rbox(x,y,z,(.99,.36,0),(.10,.025,.80),.02),(.86,.3,-.85),(1.12,.42,.85),.018,'steel',400,50); spare(B,(0,.98,-H-.10),.40)
     else:
-        B.mir(lambda x,y,z:ell(x,y,z,(.60,.90,1.86),(.12,.12,.09)),(.45,.75,1.7),(.75,1.05,1.98),.014,'white',700,110); B.mir(lambda x,y,z:smax(A(hyp(x-.60,y-.90)-.13)-.014,A(z-1.88)-.04,.01),(.43,.73,1.82),(.77,1.07,1.94),.011,'chrome',800,80); conf(.012,lambda x,y,z:np.maximum(bx(A(x)-np.round(A(x)/.095)*.095,y,0,.88,.022,.15,.02),np.maximum(zf(z),A(x)-.42)),.012,'black',1200,F0,F1,90)
+        pass; pass; conf(.012,lambda x,y,z:np.maximum(bx(A(x)-np.round(A(x)/.095)*.095,y,0,.88,.022,.15,.02),np.maximum(zf(z),A(x)-.42)),.012,'black',1200,F0,F1,90)
         conf(.035,lambda x,y,z:np.maximum(A(y-.54)-.075,-(A(z)-H+.28)),.02,'dark',2200,(-W2-.05,.4,-H-.06),(W2+.05,.68,H+.06),240); bar=lambda x,y,z:np.minimum(np.minimum(cap(A(x),y,z,(.42,.5,2.0),(.40,1.12,2.02),.026),cap(A(x),y,z,(0,1.12,2.02),(.40,1.12,2.02),.026)),np.minimum(cap(A(x),y,z,(0,.80,2.02),(.41,.80,2.02),.02),cap(A(x),y,z,(.42,.55,2.0),(.42,.55,1.86),.03))); B.add(bar,(-.5,.45,1.82),(.5,1.18,2.08),.016,'dark',2000,200)
         B.mir(lambda x,y,z:rbox(x,y,z,(.80,.90,-1.89),(.05,.12,.03),.02),(.72,.75,-1.95),(.88,1.05,-1.83),.014,'red',300,50); spare(B,(-.15,1.08,-H-.10),.38)
         B.add(lambda x,y,z:rbox(x,y,z,(0,1.89,0),(.60,.022,.13),.015),(-.65,1.85,-.17),(.65,1.93,.17),.016,'dark',500,60); B.mir(lambda x,y,z:cap(x,y,z,(.93,.72,1.2),(.9,.72,1.2),.001),(.9,.7,1.18),(.95,.74,1.22),.02,'dark',20); B.add(lambda x,y,z:cap(x,y,z,(.7,1.8,-1.7),(.7,2.75,-1.85),.006),(.66,1.8,-1.9),(.74,2.8,-1.65),.012,'dark',120)
@@ -114,7 +116,7 @@ def car(t):
     yb=dict(hatch=.98,taxi=.99,suv=1.2,jeep=1.17)[t]; am=dict(hatch=.70,taxi=.78,suv=.80,jeep=.62)[t]
     B.mir(lambda x,y,z:smin(ell(x,y,z,(W2+.085,yb+.085,am-.02),(.095,.07,.06)),cap(x,y,z,(W2-.08,yb+.02,am),(W2+.05,yb+.05,am),.018),.03),(W2-.14,yb-.05,am-.12),(W2+.2,yb+.18,am+.08),.016,'chrome' if t=='taxi' else 'dark' if boxy else 'paint',600,80)
     cz=S['cab'][2]; yw=yb+.07; ey=dict(hatch=.25,taxi=.29,suv=.38,jeep=.44)[t]
-    pf,pr=dict(hatch=((0,.50),(0,.70)),taxi=((0,.405),(0,.66)),suv=((0,.68),(.0,.62)),jeep=((0,.57),(.5,.60)))[t]
+    pf,pr=dict(hatch=((0,.50),(0,.70)),taxi=((0,.405),(0,.66)),suv=((0,.68),(.0,.50)),jeep=((0,.57),(.5,.60)))[t]
     for (px,py),zz in((pf,1),(pr,-1)): B.add(lambda x,y,z:rbox(x,y,z,(px,py,zz*(H+(.0 if t!='suv' or zz>0 else .0)+dict(hatch=.028,taxi=.05,suv=.03 if zz>0 else .045,jeep=.05)[t])),(.25,.06,.020),.005),(px-.27,py-.08,zz*H-.1),(px+.27,py+.08,zz*H+.1),.02,'body',60,14)
     # ---- skin ----
     cab=np.array(S['cab']); 
@@ -125,28 +127,30 @@ def car(t):
         for c in 'TFB': pass
         top=(222,163,18)
         at.area('T',[(1.02,-.95),(1.02,.95),(-1.45,.95),(-1.45,-.95)],col=top,ro=95); at.area('F',[(-.9,1.0),(.9,1.0),(.9,1.6),(-.9,1.6)],col=top,ro=95); at.area('B',[(-.9,1.0),(.9,1.0),(.9,1.6),(-.9,1.6)],col=top,ro=95); at.both([(1.05,1.0),(.95,1.6),(-1.0,1.6),(-1.6,1.0)],col=top,ro=95)
-        at.both([(1.98,.80),(1.98,.835),(-2.0,.835),(-2.0,.80)],col=top,ro=95); [at.text(c,(-.22,.62),'TOOFAN TAXI UNION',.066,top) for c in 'RL']; [at.text(c,(.66,.62),'42',.11,top) for c in 'RL']
+        at.both([(1.98,.80),(1.98,.835),(-2.0,.835),(-2.0,.80)],col=top,ro=95); pass
     elif t=='suv':
         win=[[(.93,1.25),(.60,1.60),(.44,1.68),(-.13,1.71),(-.13,1.25)],[(-.20,1.25),(-.20,1.71),(-1.02,1.72),(-1.06,1.25)],[(-1.14,1.25),(-1.10,1.72),(-1.72,1.69),(-1.86,1.60),(-1.98,1.25)]]; doors=[[(.96,1.22),(1.0,.75),(.90,.50),(-.17,.50),(-.17,1.75)],[(-.17,.50),(-.82,.50),(-.99,.72),(-1.10,1.0),(-1.10,1.75)]]; hood=[(.95,-.76),(1.95,-.70),(2.10,-.55),(2.10,.55),(1.95,.70),(.95,.76)]; ws=[(-.80,1.23),(.80,1.23),(.68,1.67),(.4,1.71),(-.4,1.71),(-.68,1.67)]; rw=[(-.70,1.30),(.70,1.30),(.63,1.66),(-.63,1.66)]; boot='R'
         at.both([(2.2,.45),(2.2,.58),(-2.2,.58),(-2.2,.45)],col=(28,28,30),ro=170); at.both([(.92,.70),(.92,.725),(-.98,.725),(-.98,.70)],col=(200,204,208),ro=40,me=235)
     else:
         win=[[(.60,1.24),(.45,1.60),(.33,1.69),(-.30,1.69),(-.30,1.24)],[(-.40,1.24),(-.40,1.69),(-1.62,1.69),(-1.70,1.62),(-1.74,1.24)]]; doors=[[(.70,1.17),(.70,.62),(.62,.52),(-.35,.52),(-.35,1.74)]]; hood=[(.76,-.70),(1.86,-.62),(1.86,.62),(.76,.70)]; ws=[(-.76,1.23),(.76,1.23),(.70,1.66),(-.70,1.66)]; rw=[(-.66,1.28),(.66,1.28),(.62,1.64),(-.62,1.64)]; boot='R'
-        at.both([(1.95,.78),(1.95,1.0),(-1.95,1.0),(-1.95,.78)],col=(22,44,120),ro=80); at.both([(1.95,1.0),(1.95,1.035),(-1.95,1.035),(-1.95,1.0)],col=(176,20,28),ro=80); [at.text(c,(.0,.89),'TOOFAN NAGAR POLICE',.078,(240,240,240)) for c in 'RL']; at.text('T',(1.32,0),'POLICE',.2,(22,44,120),rot=-90); at.text('B',(-.45,1.05),'POLICE',.10,(22,44,120))
+        at.both([(1.95,.78),(1.95,1.0),(-1.95,1.0),(-1.95,.78)],col=(22,44,120),ro=80); at.both([(1.95,1.0),(1.95,1.035),(-1.95,1.035),(-1.95,1.0)],col=(176,20,28),ro=80); at.text('T',(1.32,0),'POLICE',.2,(22,44,120),rot=-90); at.text('B',(-.45,1.05),'POLICE',.10,(22,44,120))
     for a,b in zip(win[:-1],win[1:]):
         za=min(p[0] for p in a); zb=max(p[0] for p in b); ya=min(p[1] for p in a); yt=min(max(p[1] for p in a),max(p[1] for p in b))
         if t!='taxi': at.both([(za+.01,ya),(za+.01,yt),(zb-.01,yt),(zb-.01,ya)],col=(9,9,10),ro=60,ht=125)
     for w in win: at.glass('R',w); at.glass('L',w)
     ry=yb-.16; at.both([(wz-ra-.10,ry),(wz-ra-.10,ry+.022),(wz-ra-.18,ry+.022),(wz-ra-.18,ry)],col=(226,120,14),ro=40)
     if t=='hatch': at.both([(.72,.10),(.72,.335),(-.72,.335),(-.72,.10)],col=(20,20,22),ro=170)
+    lo=dict(hatch=.285,taxi=.33,suv=.58,jeep=.505)[t]
+    for c,w in(('F',W2+.1),('B',W2+.1),('R',H+.1),('L',H+.1)): at.area(c,[(-w,0),(w,0),(w,lo),(-w,lo)],col=(22,22,24),ro=165)
     at.glass('F',ws,.03); at.glass('B',rw,.03)
     for d in doors: at.gap(d)
     at.gap(hood,'T'); at.gap([(.98 if t!='suv' else .95,S['sill'] if 'sill' in S else .36),(-1.0,.36)] ,'RL') if t in('hatch','taxi') else None
     if boot=='T': at.gap([(-1.55,-.62),(-2.0,-.55)],'T'); at.gap([(-1.55,.62),(-2.0,.55)],'T'); at.gap([(-1.55,-.62),(-1.55,.62)],'T'); at.gap([(-.6,.86),(-.58,.5),(.58,.5),(.6,.86)],'B')
     else: g=dict(hatch=.62,suv=.80,jeep=.78)[t]; at.gap([(-g,yb-.02),(-g*.92,.52 if t!='hatch' else .46),(g*.92,.52 if t!='hatch' else .46),(g,yb-.02)],'B')
-    if t in('hatch','suv'): at.gap([(-W2,.60 if t=='hatch' else .74),(-.46,.565 if t=='hatch' else .70),(.46,.565 if t=='hatch' else .70),(W2,.60 if t=='hatch' else .74)],'F')
     fz=-1.02 if t!='jeep' else -.9; at.gap([(fz-.08,yb-.10),(fz+.08,yb-.10),(fz+.08,yb-.25),(fz-.08,yb-.25),(fz-.08,yb-.10)],'R')
     pl=dict(hatch='TN 09 C 2716',taxi='TN 01 T 0042',suv='TN 01 SETH 1',jeep='TN 01 P 0107')[t]; 
     car_fittings(B,t,S,body,ra,win,ws,rw,pf,pr,yb,H,W2,wr,wz)
+    from detail import car_detail; car_detail(B,t,S,body,shell,ra,win,ws,rw,doors,hood,yb,H,W2,wr,wz)
     return B,dict(dirt=dict(hatch=.20,taxi=.24,suv=.10,jeep=.28)[t],low=.42 if t in('hatch','taxi') else .52,seed=len(t))
 def spare(B,c,r):
     x0,y0,z0=c; f=lambda x,y,z:np.minimum(smax(A(hyp(x-x0,y-y0)-r*.78)-r*.22,A(z-z0)-.09,.05),smax(hyp(x-x0,y-y0)-r*.6,A(z-z0)-.05,.02)); B.add(f,(x0-r-.03,y0-r-.03,z0-.13),(x0+r+.03,y0+r+.03,z0+.13),.026,'rubber',1400,180); B.add(lambda x,y,z:cylz(x,y,z,(x0,y0,z0-.06),r*.42,.025),(x0-r*.5,y0-r*.5,z0-.11),(x0+r*.5,y0+r*.5,z0),.016,'chrome',500,60)
@@ -155,7 +159,7 @@ def auto():
     def tb(x,y,z):
         ax=A(x); b=smax(poly(z,y,tub),poly(ax,z,pl),.06); w=smax(smax(A(poly(ax,z,pl)+.02)-.02,poly(z,y,np.array([(-.10,.40),(-.16,.72),(-.22,.80),(-1.1,.86),(-1.1,.40)])),.03),-(ax-.5),.02); b=smin(b,w,.02)
         b=smax(b,-smax(hyp(y-.30,z+.85)-.37,-(ax-.44),.02),.02); fw=smax(A(hyp(y-.30,z-1.12)-.375)-.02,smax(ax-.12,-(y-.34),.02),.02); return smin(smax(b,-smax(hyp(y-.30,z-1.12)-.36,ax-.13,.02),.02),fw,.03)
-    B.add(tb,(-.8,.2,-1.5),(.8,1.2,1.52),.017,'body',17000,1700,lambda c,F:F[:,1]<-.6,lambda c,F:((F[:,2]<-.42)&(c[:,2]>-1.3))|((F[:,2]>.42)&(c[:,2]<.9))|((A(F[:,0])>.56)&(F[:,0]*c[:,0]<0)))
+    B.add(tb,(-.8,.2,-1.5),(.8,1.2,1.52),.012,'body',30000,1700,lambda c,F:F[:,1]<-.6,lambda c,F:((F[:,2]<-.42)&(c[:,2]>-1.3))|((F[:,2]>.42)&(c[:,2]<.9))|((A(F[:,0])>.56)&(F[:,0]*c[:,0]<0)))
     out=chaikin([(.86,1.70),(.80,1.84),(.45,1.95),(-.75,1.985),(-1.20,1.93),(-1.41,1.70),(-1.43,.90),(-1.0,.88),(-.9,1.2)],2,.2); open_=chaikin([(.95,.4),(.80,1.68),(.55,1.745),(-.62,1.745),(-.84,1.62),(-.92,1.2),(-.94,.4)],1,.18)
     def cp(x,y,z):
         ax=A(x); o=smax(smax(poly(z,y,chaikin([(.86,1.70),(.80,1.84),(.45,1.95),(-.75,1.985),(-1.20,1.93),(-1.41,1.70),(-1.43,.90),(.9,.88)],2,.2)),ax-.725+np.maximum(y-1.45,0)*.16,.10),-(y-.95),.02); s=smax(o,-(o+.03),.01); s=smax(s,-poly(z,y,open_),.02); return smax(s,-smax(smax(ax-.64,-(z-.2),.03),y-1.77,.02),.02)
@@ -163,24 +167,26 @@ def auto():
     fr=lambda x,y,z:np.minimum(np.minimum(cap(A(x),y,z,(.56,1.02,.92),(.585,1.80,.78),.024),cap(A(x),y,z,(0,1.80,.80),(.585,1.80,.78),.022)),np.minimum(cap(A(x),y,z,(.70,.45,-.14),(.70,1.86,-.16),.018),cap(A(x),y,z,(0,1.045,.96),(.56,1.02,.92),.02))); B.add(fr,(-.76,.4,-.25),(.76,1.88,1.02),.02,'dark',1800,240)
     B.add(lambda x,y,z:np.minimum(rbox(x,y,z,(0,.66,-.70),(.60,.09,.27),.06),rbox(x,y,z,(0,.98,-.96),(.60,.27,.07),.06)),(-.64,.54,-1.08),(.64,1.3,-.4),.028,'seat2',1600,200); B.add(lambda x,y,z:np.minimum(rbox(x,y,z,(0,.70,.06),(.30,.06,.20),.05),rbox(x,y,z,(0,.55,.06),(.26,.12,.16),.02)),(-.35,.4,-.18),(.35,.8,.3),.025,'seat',700,90)
     B.add(lambda x,y,z:np.minimum(np.minimum(cap(x,y,z,(0,.5,.80),(0,1.02,.62),.03),cap(A(x),y,z,(0,1.02,.62),(.26,1.06,.55),.017)),cap(A(x),y,z,(.27,1.06,.55),(.36,1.07,.52),.024)),(-.42,.45,.45),(.42,1.12,.86),.016,'dark',900,120)
-    B.add(lambda x,y,z:ell(x,y,z,(0,.80,1.295),(.105,.105,.06)),(-.13,.67,1.2),(.13,.93,1.38),.013,'white',500,90); B.add(lambda x,y,z:smax(A(hyp(x,y-.80)-.115)-.014,A(z-1.30)-.03,.01),(-.14,.66,1.25),(.14,.94,1.35),.011,'chrome',500,70); B.mir(lambda x,y,z:ell(x,y,z,(.33,.86,1.13),(.045,.035,.05)),(.27,.80,1.06),(.39,.92,1.2),.012,'amber',160)
+    pass; pass; B.mir(lambda x,y,z:ell(x,y,z,(.33,.86,1.13),(.045,.035,.05)),(.27,.80,1.06),(.39,.92,1.2),.012,'amber',160)
     B.mir(lambda x,y,z:rbox(x,y,z,(.62,.78,-1.425),(.06,.09,.025),.02),(.54,.67,-1.47),(.7,.89,-1.38),.013,'red',260,50); B.mir(lambda x,y,z:smin(cap(x,y,z,(.60,1.42,.84),(.78,1.46,.90),.009),ell(x,y,z,(.82,1.46,.90),(.05,.075,.02)),.01),(.58,1.35,.8),(.9,1.56,.95),.011,'chrome',360,50); B.add(lambda x,y,z:rbox(x,y,z,(0,.36,-1.45),(.62,.035,.03),.02),(-.66,.3,-1.5),(.66,.42,-1.4),.018,'dark',300,40)
     for zz,yy in((-1.44,.60),): B.add(lambda x,y,z:rbox(x,y,z,(0,yy,zz-.018),(.25,.06,.014),.005),(-.27,yy-.08,zz-.06),(.27,yy+.08,zz+.04),.02,'body',60,14)
-    at.both([(-.16,.70),(-.20,.77),(-1.42,.77),(-1.42,.70)],col=(226,170,20),ro=95);  at.text('B',(0,.82),'MAA KA AASHIRWAD',.066,(240,215,120)); at.text('F',(0,.97),'CHAL BETA',.07,(240,215,120)); at.gap([(-.55,.93),(-.55,.68),(.55,.68),(.55,.93)],'B'); [at.gap([(-.40+i*.16,.90),(-.40+i*.16,.89)],'B') for i in range(1)]; at.gap([(1.0,.40),(1.02,1.0)])
-    from fittings import auto_fittings; auto_fittings(B,tb,cp)
+    at.both([(-.16,.70),(-.20,.77),(-1.42,.77),(-1.42,.70)],col=(226,170,20),ro=95);  at.gap([(-.55,.93),(-.55,.68),(.55,.68),(.55,.93)],'B'); [at.gap([(-.40+i*.16,.90),(-.40+i*.16,.89)],'B') for i in range(1)]; at.gap([(1.0,.40),(1.02,1.0)])
+    from fittings import auto_fittings; auto_fittings(B,tb,cp); at.both([(1.5,0),(1.5,.355),(-1.5,.355),(-1.5,0)],col=(22,22,24),ro=165); [at.area(c,[(-.8,0),(.8,0),(.8,.355),(-.8,.355)],col=(22,22,24),ro=165) for c in 'FB']
+    from detail import auto_detail; auto_detail(B,tb,cp)
     return B,dict(dirt=.34,low=.4,seed=5)
 def scooter():
     B=Build('scooter',1.9,.8,1.4); at=B.at
     def bd(x,y,z):
         ax=A(x); zc=.40-.30*(y-.62)-1.5*ax*ax; sh=smax(A(z-zc)-.022,smax(hyp(ax/.27,np.maximum(A(y-.66)-.12,0)/.24)*.25-.25,.0*x+A(y-.66)-.35,.04),.02); fl=rbox(x,y,z,(0,.335,.12),(.17,.035,.30),.03); tl=smin(ell(x,y,z,(0,.60,-.50),(.205,.215,.42)),ell(x,y,z,(0,.72,-.78),(.13,.12,.24)),.12); tl=smax(tl,-(hyp(y-.32,z+.70)-.36),.03); neck=cap(x,y,z,(0,.62,.44),(0,.96,.36),.055,.045); hd=smin(ell(x,y,z,(0,1.04,.40),(.13,.10,.13)),ell(x,y,z,(0,1.05,.33),(.25,.045,.06)),.06)
         b=smin(smin(smin(sh,fl,.07),tl,.09),smin(neck,hd,.05),.03); mg=smax(smax(A(hyp(y-.32,z-.75)-.350)-.012,ax-.068+0*y,.02),-(y-.47+.35*(z-.75)),.03); return np.minimum(b,mg)
-    B.add(bd,(-.34,.2,-1.1),(.34,1.2,1.2),.012,'body',18000,1700,lambda c,F:F[:,1]<-.75)
+    B.add(bd,(-.34,.2,-1.1),(.34,1.2,1.2),.008,'body',30000,1700)
     B.add(lambda x,y,z:smax(smin(rbox(x,y,z,(0,.835,-.26),(.135,.05,.26),.045),rbox(x,y,z,(0,.875,-.58),(.115,.045,.20),.045),.08),-(y-.78),.02),(-.17,.75,-.82),(.17,.96,.04),.018,'seat',1200,160); B.add(lambda x,y,z:np.minimum(cap(A(x),y,z,(0,.33,.75),(.0,.70,.44),.028),cap(A(x),y,z,(.085,.30,.75),(.075,.66,.50),.022)),(-.13,.25,.4),(.13,.72,.8),.016,'steel',700,90)
     B.mir(lambda x,y,z:cap(x,y,z,(.24,1.05,.33),(.36,1.055,.30),.021),(.2,1.0,.26),(.4,1.1,.38),.012,'rubber',260,40); B.mir(lambda x,y,z:np.minimum(cap(x,y,z,(.20,1.07,.35),(.29,1.28,.33),.007),ell(x,y,z,(.30,1.325,.33),(.075,.055,.016))),(.17,1.05,.28),(.39,1.4,.38),.010,'chrome',500,70)
-    B.add(lambda x,y,z:ell(x,y,z,(0,1.045,.50),(.085,.075,.05)),(-.11,.95,.43),(.11,1.14,.57),.012,'white',500,80); B.mir(lambda x,y,z:ell(x,y,z,(.20,.86,.325),(.035,.03,.025)),(.15,.82,.28),(.25,.9,.37),.010,'amber',160); B.add(lambda x,y,z:ell(x,y,z,(0,.72,-1.0),(.085,.05,.04)),(-.1,.65,-1.05),(.1,.79,-.94),.012,'red',260,50); B.mir(lambda x,y,z:ell(x,y,z,(.12,.73,-.96),(.03,.025,.03)),(.08,.69,-1.0),(.16,.77,-.91),.010,'amber',120)
+    pass; B.mir(lambda x,y,z:ell(x,y,z,(.20,.86,.325),(.035,.03,.025)),(.15,.82,.28),(.25,.9,.37),.010,'amber',160); B.add(lambda x,y,z:ell(x,y,z,(0,.72,-1.0),(.085,.05,.04)),(-.1,.65,-1.05),(.1,.79,-.94),.012,'red',260,50); B.mir(lambda x,y,z:ell(x,y,z,(.12,.73,-.96),(.03,.025,.03)),(.08,.69,-1.0),(.16,.77,-.91),.010,'amber',120)
     B.add(lambda x,y,z:np.minimum(cap(x,y,z,(.17,.30,-.35),(.19,.36,-.95),.028,.045),cap(x,y,z,(.10,.24,.0),(.17,.30,-.35),.02)),(.06,.18,-1.03),(.26,.42,.05),.016,'chrome',600,80); B.add(lambda x,y,z:rbox(x,y,z,(-.02,.32,-.45),(.12,.10,.26),.05),(-.16,.2,-.74),(.12,.44,-.17),.022,'steel',500,60); B.add(lambda x,y,z:np.minimum(cap(A(x),y,z,(.13,.78,-.72),(.13,.86,-1.0),.012),cap(A(x),y,z,(0,.86,-1.0),(.13,.86,-1.0),.012)),(-.16,.75,-1.03),(.16,.89,-.7),.012,'chrome',500,60); B.add(lambda x,y,z:cap(x,y,z,(-.12,.28,.05),(-.22,.05,.10),.012),(-.25,.03,0),(-.1,.3,.13),.012,'steel',120)
     B.add(lambda x,y,z:rbox(x,y,z,(0,.56,-1.03),(.11,.06,.008),.005),(-.13,.48,-1.06),(.13,.64,-1.0),.014,'plain',60,12); at.both([(-.2,.60),(-.85,.72),(-.85,.745),(-.2,.63)],col=(205,208,212),ro=40,me=220); [at.text(c,(-.52,.53),'Hawa',.085,(235,235,230),ro=50,me=120) for c in 'RL']; at.gap([(-.18,.42),(-.16,.72)]); at.line('F',[(0,.42),(0,.90)],w=.012,col=(205,208,212),ro=40,me=220)
-    from fittings import scooter_fittings; scooter_fittings(B,bd); return B,dict(dirt=.16,low=.25,seed=8)
+    from fittings import scooter_fittings; scooter_fittings(B,bd)
+    from detail import scooter_detail; scooter_detail(B,bd); return B,dict(dirt=.16,low=.25,seed=8)
 ART=[(214,62,28),(236,160,24),(20,116,112),(178,24,84),(32,70,150),(38,120,58)]; CREAM=(246,226,180)
 def flower(at,c,p,r,cols,n=8):
     for lay,(q,rr) in enumerate(((r,.40),(r*.62,.34))):
@@ -189,15 +195,15 @@ def flower(at,c,p,r,cols,n=8):
 def truck():
     B=Build('truck',7.2,2.5,3.45); at=B.at; cb=chaikin([(3.42,.72),(3.55,.86),(3.57,1.55),(3.45,2.40),(3.34,2.72),(3.10,2.80),(1.52,2.80),(1.42,2.70),(1.42,.98),(1.72,.96),(2.95,.74)],1,.14); pl=chaikin([(-2,4),(-2,1.42),(1.17,1.42),(1.19,1.6),(1.19,3.05),(1.10,3.42),(.7,3.56),(0,3.60),(0,4)],1); pl=chaikin([(-2,1.42),(1.18,1.42),(1.19,3.05),(1.10,3.42),(.7,3.56),(-2,3.6)],2)
     def cab(x,y,z): ax=A(x); b=smax(smax(poly(z,y,cb),poly(ax,z,pl),.07),ax-1.19+np.maximum(y-1.9,0)*.06,.07); return smax(b,-smax(hyp(y-.55,z-2.4)-.66,-(ax-.72),.03),.025)
-    B.add(cab,(-1.25,.6,1.36),(1.25,2.88,3.64),.030,'body',15000,1200,lambda c,F:((F[:,1]<-.6)&(c[:,1]<1.6))|((hyp(c[:,1]-.55,c[:,2]-2.4)<.69)&(A(c[:,0])<1.15)),lambda c,F:F[:,2]<-.42)
+    B.add(cab,(-1.25,.6,1.36),(1.25,2.88,3.64),.021,'body',26000,1200,lambda c,F:((F[:,1]<-.6)&(c[:,1]<1.6))|((hyp(c[:,1]-.55,c[:,2]-2.4)<.69)&(A(c[:,0])<1.15)),lambda c,F:F[:,2]<-.42)
     def bed(x,y,z):
         ax=A(x); fl=rbox(x,y,z,(0,1.10,-1.13),(1.22,.09,2.45),.02); sd=rbox(ax,y,z,(1.19,1.98,-1.13),(.035,.86,2.45),.015); hd=np.minimum(rbox(x,y,z,(0,2.05,1.29),(1.22,.95,.035),.015),rbox(x,y,z,(0,1.98,-3.55),(1.22,.86,.035),.015)); return np.minimum(np.minimum(fl,sd),hd)
     B.add(bed,(-1.3,.95,-3.64),(1.3,3.05,1.38),.05,'body',5200,700,None,lambda c,F:(F[:,2]>.42)|((F[:,2]<-.42)&(c[:,2]>-3.5))|((A(F[:,0])>.56)&(F[:,0]*c[:,0]<0))|(F[:,1]>.7))
-    ribs=lambda x,y,z:np.maximum(rbox(A(x),y,z,(1.245,1.98,-1.13),(.03,.88,2.47),.01),A((z+1.13)-np.clip(np.round((z+1.13)/.81),-3,3)*.81)-.035); B.add(lambda x,y,z:np.minimum(ribs(x,y,z),np.minimum(rbox(A(x),y,z,(1.23,2.87,-1.13),(.055,.045,2.48),.02),rbox(A(x),y,z,(1.23,1.10,-1.13),(.05,.05,2.48),.02))),(-1.31,.98,-3.66),(1.31,2.95,1.4),.036,'steel',5000,500)
+    ribs=lambda x,y,z:np.maximum(rbox(A(x),y,z,(1.245,1.98,-1.13),(.03,.88,2.47),.01),A((z+1.13)-np.clip(np.round((z+1.13)/.81),-3,3)*.81)-.035); B.add(lambda x,y,z:np.minimum(ribs(x,y,z),np.minimum(rbox(A(x),y,z,(1.23,2.87,-1.13),(.055,.045,2.48),.02),rbox(A(x),y,z,(1.23,1.10,-1.13),(.05,.05,2.48),.02))),(-1.31,.98,-3.66),(1.31,2.95,1.4),.036,'steel',0,500)
     # crown over the cab, chassis, tank, bumpers
     B.add(lambda x,y,z:smax(rbox(x,y,z,(0,3.02,3.0),(1.18,.30,.42),.12),y-3.28+.10*np.cos(x*7.5)+.16*(x/1.2)**2,.05),(-1.22,2.68,2.5),(1.22,3.4,3.46),.04,'body',2600,320,None,lambda c,F:F[:,2]<-.42); B.add(lambda x,y,z:np.minimum(rbox(A(x),y,z,(.42,.80,-.1),(.05,.13,3.45),.02),rbox(x,y,z,(0,.62,-1.9),(.12,.14,.9),.05)),(-.5,.45,-3.6),(.5,.98,3.4),.05,'under',1400,160)
     B.mir(lambda x,y,z:cylx(y*0+x*0+z-.55+.0,y,x,(0,.74,.92),.27,.55,.05),(.6,.42,-.1),(1.24,1.06,1.2),.035,'steel',800,90); B.add(lambda x,y,z:np.minimum(rbox(x,y,z,(0,.70,3.66),(1.20,.13,.07),.04),np.minimum(rbox(x,y,z,(0,.62,-3.62),(1.15,.09,.05),.03),np.minimum(rbox(A(x),y,z,(.42,.72,3.55),(.05,.07,.1),.02),rbox(A(x),y,z,(.85,.80,-3.60),(.035,.24,.025),.01)))),(-1.24,.5,-3.7),(1.24,1.06,3.77),.035,'yellow',1500,140)
-    B.add(lambda x,y,z:rbox(x,y,z,(0,1.24,3.575),(.72,.26,.03),.03),(-.77,.95,3.5),(.77,1.53,3.63),.03,'black',300,40); B.add(lambda x,y,z:np.maximum(rbox(x,y,z,(0,1.24,3.60),(.70,.25,.03),.02),A(y-np.round(y/.075)*.075)-.014),(-.75,.95,3.55),(.75,1.52,3.65),.018,'chrome',2000,140); B.mir(lambda x,y,z:ell(x,y,z,(.94,1.18,3.56),(.13,.13,.07)),(.78,1.02,3.46),(1.1,1.34,3.66),.018,'white',500,90); B.mir(lambda x,y,z:smax(A(hyp(x-.94,y-1.18)-.145)-.018,A(z-3.55)-.04,.01),(.76,1.0,3.48),(1.12,1.36,3.61),.015,'chrome',600,70); B.mir(lambda x,y,z:rbox(x,y,z,(1.02,.98,3.53),(.09,.03,.03),.02),(.9,.92,3.47),(1.14,1.04,3.59),.016,'amber',160)
+    B.add(lambda x,y,z:rbox(x,y,z,(0,1.24,3.575),(.72,.26,.03),.03),(-.77,.95,3.5),(.77,1.53,3.63),.03,'black',300,40); pass; pass; pass; B.mir(lambda x,y,z:rbox(x,y,z,(1.02,.98,3.53),(.09,.03,.03),.02),(.9,.92,3.47),(1.14,1.04,3.59),.016,'amber',160)
     B.mir(lambda x,y,z:np.minimum(rbox(x,y,z,(1.44,2.05,3.32),(.10,.21,.03),.025),np.minimum(cap(x,y,z,(1.15,2.35,3.28),(1.44,2.28,3.32),.013),cap(x,y,z,(1.15,1.85,3.34),(1.44,1.86,3.32),.013))),(1.1,1.78,3.24),(1.58,2.42,3.4),.018,'dark',600,80); B.mir(lambda x,y,z:rbox(x,y,z,(1.0,.92,-3.60),(.12,.07,.03),.02),(.85,.82,-3.65),(1.15,1.02,-3.55),.018,'red',240,40)
     sk=[(sx*.58,2.72+.1*((i*7+j)%3)/3,-3.0+i*.64) for i in range(7) for j,sx in enumerate((-1,1))]
     def sacks(x,y,z):
@@ -220,6 +226,7 @@ def truck():
     at.area('B',[(-1.22,1.1),(1.22,1.1),(1.22,2.9),(-1.22,2.9)],col=ART[2],ro=80); [flower(at,'B',(s*.78,2.32),.30,(CREAM,ART[0],ART[1])) for s in(-1,1)]; at.text('B',(0,2.36),'HAWA',.20,ART[1]); at.text('B',(0,2.10),'SE BAATEIN',.13,CREAM); at.text('B',(0,1.55),'DHEERE CHALO, GHAR PE CHAI HAI',.10,CREAM); at.area('B',[(-1.2,1.35),(1.2,1.35),(1.2,1.39),(-1.2,1.39)],col=ART[1])
     at.both([(3.6,1.60),(3.6,1.74),(1.42,1.74),(1.42,1.60)],col=ART[3],ro=80); [flower(at,c,(1.95,1.34),.17,(CREAM,ART[1],ART[0])) for c in 'RL']; w=[(3.18,1.86),(3.02,2.55),(2.10,2.55),(2.10,1.86)]; [at.glass(c,w) for c in 'RL']; at.gap([(3.24,1.05),(3.20,2.0),(3.05,2.62),(1.98,2.62),(1.98,1.15)]); at.glass('F',[(-1.06,1.80),(-.03,1.80),(-.03,2.52),(-.98,2.52)]); at.glass('F',[(.03,1.80),(1.06,1.80),(.98,2.52),(.03,2.52)]); at.area('F',[(-1.2,1.55),(1.2,1.55),(1.2,1.70),(-1.2,1.70)],col=ART[1],ro=80); at.text('F',(0,1.625),'JAI TOOFAN',.10,ART[3]); at.area('F',[(-1.2,2.74),(1.2,2.74),(1.2,3.4),(-1.2,3.4)],col=ART[3],ro=80); [flower(at,'F',(x,2.99),.15,(CREAM,ART[1],ART[2])) for x in(-.95,.95)]; at.text('F',(0,3.0),'RANGEELA',.17,CREAM); at.both([(3.5,2.76),(3.5,3.4),(2.5,3.4),(2.5,2.76)],col=ART[1],ro=80); B.add(lambda x,y,z:rbox(x,y,z,(0,.70,3.735),(.25,.06,.012),.005),(-.27,.6,3.7),(.27,.8,3.77),.02,'body',60,14); 
     from fittings import truck_fittings; truck_fittings(B,cab)
+    from detail import truck_detail; truck_detail(B,cab)
     return B,dict(dirt=.36,low=.8,seed=3)
 def bus():
     B=Build('bus',8.6,2.6,3.2); at=B.at; pf=chaikin([(4.10,.38),(4.24,.50),(4.28,1.35),(4.20,2.55),(4.08,2.98),(3.85,3.10),(3.0,3.14),(-3.9,3.14),(-4.16,3.02),(-4.26,2.6),(-4.28,.52),(-4.15,.38)],2,.18); pl=chaikin([(-2,5),(-2,-5),(0,-4.29),(1.05,-4.27),(1.26,-4.12),(1.29,-3.8),(1.29,3.7),(1.24,4.02),(1.02,4.22),(0,4.30)],2)
@@ -227,9 +234,9 @@ def bus():
         ax=A(x); b=smax(smax(poly(z,y,pf),poly(ax,z,pl),.10),ax-1.29+np.maximum(y-1.5,0)*.045,.16)
         for w in(2.8,-2.6): b=smax(b,-smax(hyp(y-.55,z-w)-.66,-(ax-.78),.03),.025)
         return b
-    B.add(bd,(-1.34,.3,-4.36),(1.34,3.2,4.36),.036,'body',22000,1800,lambda c,F:(F[:,1]<-.6)|((np.minimum(hyp(c[:,1]-.55,c[:,2]-2.8),hyp(c[:,1]-.55,c[:,2]+2.6))<.68)&(A(c[:,0])<1.25)&(c[:,1]<1.3)))
+    B.add(bd,(-1.34,.3,-4.36),(1.34,3.2,4.36),.025,'body',34000,1800,lambda c,F:(F[:,1]<-.6)|((np.minimum(hyp(c[:,1]-.55,c[:,2]-2.8),hyp(c[:,1]-.55,c[:,2]+2.6))<.68)&(A(c[:,0])<1.25)&(c[:,1]<1.3)))
     B.add(lambda x,y,z:np.minimum(rbox(x,y,z,(0,3.20,-1.0),(.75,.07,1.6),.05),rbox(x,y,z,(0,3.18,2.0),(.4,.06,.4),.04)),(-.8,3.05,-2.65),(.8,3.3,2.45),.045,'plain',700,90); B.add(lambda x,y,z:smax(bd(x,y,z)-.035,np.maximum(A(y-.52)-.10,-(A(z)-4.0)),.02),(-1.36,.38,-4.38),(1.36,.68,4.38),.036,'dark',2600,300)
-    B.mir(lambda x,y,z:smax(bd(x,y,z)-.012,np.maximum(hyp(x-.92,y-.98)-.14,-(z-3)),.01),(.75,.8,4.0),(1.1,1.16,4.36),.018,'white',600,100); B.mir(lambda x,y,z:smax(bd(x,y,z)-.012,np.maximum(hyp(x-.62,y-.94)-.085,-(z-3)),.01),(.5,.82,4.1),(.74,1.06,4.36),.016,'amber',300); B.mir(lambda x,y,z:smax(bd(x,y,z)-.012,np.maximum(np.maximum(A(x-1.05)-.08,A(y-1.15)-.24),z+3),.01),(.9,.85,-4.36),(1.2,1.45,-4.0),.02,'red',500,80)
+    pass; pass; B.mir(lambda x,y,z:smax(bd(x,y,z)-.012,np.maximum(np.maximum(A(x-1.05)-.08,A(y-1.15)-.24),z+3),.01),(.9,.85,-4.36),(1.2,1.45,-4.0),.02,'red',500,80)
     B.mir(lambda x,y,z:np.minimum(rbox(x,y,z,(1.42,2.25,4.36),(.09,.23,.04),.035),cap(x,y,z,(1.15,2.75,4.16),(1.42,2.44,4.36),.016)),(1.05,1.98,4.08),(1.56,2.82,4.45),.02,'dark',600,80); B.add(lambda x,y,z:smax(bd(x,y,z)-.006,np.maximum(np.maximum(A(x)-.78,A(y-2.84)-.115),-(z-3)),.01),(-.84,2.68,3.9),(.84,3.0,4.3),.03,'sign',500,60)
     for a in(-.95,.12): B.add(lambda x,y,z:smax(bd(x,y,z)-.016,np.maximum(cap(x,y,0*x,(a,1.56,0),(a+.75,1.72,0),.011),-(z-3)),.005),(a-.05,1.5,4.1),(a+.82,1.78,4.36),.016,'dark',260)
     cr=(236,226,204); at.both([(4.4,1.36),(4.4,3.3),(-4.4,3.3),(-4.4,1.36)],col=cr,ro=90); at.area('T',[(4.4,-1.4),(4.4,1.4),(-4.4,1.4),(-4.4,-1.4)],col=cr,ro=110); at.area('F',[(-1.4,1.42),(1.4,1.42),(1.4,3.3),(-1.4,3.3)],col=cr,ro=90); at.area('B',[(-1.4,1.42),(1.4,1.42),(1.4,3.3),(-1.4,3.3)],col=cr,ro=90)
@@ -238,14 +245,15 @@ def bus():
         n=0
         for z in np.arange(-3.72,3.3,.98):
             if c=='L' and z>2.9: continue
-            at.glass(c,[(z,1.62),(z+.88,1.62),(z+.88,2.52),(z,2.52)]); at.line(c,[(z,2.06),(z+.88,2.06)],w=.022,col=(150,152,154),ro=70,me=180,ht=170); [at.line(c,[(z+.02,1.74+k*.1),(z+.86,1.74+k*.1)],w=.012,col=(120,122,124),ro=80,me=160,ht=180) for k in range(3)]
+            at.glass(c,[(z,1.62),(z+.88,1.62),(z+.88,2.52),(z,2.52)]);
         for z in(3.18,):
             if c=='L': at.glass(c,[(z,.62),(z+.42,.62),(z+.42,2.52),(z,2.52)]); at.glass(c,[(z+.46,.62),(z+.86,.62),(z+.86,2.52),(z+.46,2.52)]); at.gap([(z-.04,.55),(z-.04,2.58),(z+.90,2.58),(z+.90,.55)],c)
-        at.text(c,(.1,1.12),'TOOFAN NAGAR CITY BUS',.17,cr); at.text(c,(-3.35,1.12),'42',.24,(226,162,24)); at.text(c,(.1,2.80),'BAZAAR  -  MANDIR  -  MAIDAN  -  SAMUNDAR',.10,(150,30,30)); [at.gap([(z,.5),(z,1.34)],c,.006) for z in np.arange(-4,4,.98)]
-    at.glass('F',[(-1.14,1.56),(-.02,1.56),(-.02,2.62),(-1.06,2.62)],.03); at.glass('F',[(.02,1.56),(1.14,1.56),(1.06,2.62),(.02,2.62)],.03); at.glass('B',[(-.95,1.75),(.95,1.75),(.92,2.55),(-.92,2.55)],.03); at.area('F',[(-.42,.80),(.42,.80),(.42,1.10),(-.42,1.10)],col=(20,20,22),ro=130,ht=90); [at.line('F',[(-.40,.84+k*.055),(.40,.84+k*.055)],w=.016,col=(170,172,174),ro=70,me=200) for k in range(5)]; at.text('F',(0,1.25),'CITY BUS',.12,cr); at.text('F',(0,2.84),'42 SAMUNDAR',.15,(30,20,8)); at.text('B',(0,1.55),'JAGAH MILEGI, SABAR KARO',.09,(150,30,30)); at.gap([(-.8,1.3),(-.8,.72),(.8,.72),(.8,1.3),(-.8,1.3)],'B'); [at.line('B',[(-.6,.85+k*.07),(.6,.85+k*.07)],w=.016,col=(16,16,17),ro=160,ht=70) for k in range(5)]
+        at.text(c,(.1,2.80),'BAZAAR  -  MANDIR  -  MAIDAN  -  SAMUNDAR',.10,(150,30,30)); [at.gap([(z,.5),(z,1.34)],c,.006) for z in np.arange(-4,4,.98)]
+    at.glass('F',[(-1.14,1.56),(-.02,1.56),(-.02,2.62),(-1.06,2.62)],.03); at.glass('F',[(.02,1.56),(1.14,1.56),(1.06,2.62),(.02,2.62)],.03); at.glass('B',[(-.95,1.75),(.95,1.75),(.92,2.55),(-.92,2.55)],.03); at.area('F',[(-.42,.80),(.42,.80),(.42,1.10),(-.42,1.10)],col=(20,20,22),ro=130,ht=90); [at.line('F',[(-.40,.84+k*.055),(.40,.84+k*.055)],w=.016,col=(170,172,174),ro=70,me=200) for k in range(5)]; at.text('F',(0,2.84),'42 SAMUNDAR',.15,(30,20,8)); at.text('B',(0,1.55),'JAGAH MILEGI, SABAR KARO',.09,(150,30,30)); at.gap([(-.8,1.3),(-.8,.72),(.8,.72),(.8,1.3),(-.8,1.3)],'B'); [at.line('B',[(-.6,.85+k*.07),(.6,.85+k*.07)],w=.016,col=(16,16,17),ro=160,ht=70) for k in range(5)]
     for zz in(1,-1): B.add(lambda x,y,z:rbox(x,y,z,(0,.54,zz*4.335),(.25,.06,.012),.005),(-.27,.45,zz*4.335-.04),(.27,.63,zz*4.335+.04),.02,'body',60,14)
     
-    from fittings import bus_fittings; bus_fittings(B,bd); return B,dict(dirt=.30,low=.6,seed=6)
+    from fittings import bus_fittings; bus_fittings(B,bd)
+    from detail import bus_detail; bus_detail(B,bd); return B,dict(dirt=.30,low=.6,seed=6)
 def wheels(out):
     info={}
     for n,(sp,tw,cap_) in dict(alloy=(5,.30,0),steel=(0,.30,1),heavy=(0,.27,2),scoot=(0,.20,3)).items():

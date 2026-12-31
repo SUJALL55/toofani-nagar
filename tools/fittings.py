@@ -19,10 +19,10 @@ def dense(P,n=90,closed=True,rnd=.25):
         for a,b,c in zip(np.roll(P,1,0),P,np.roll(P,-1,0)): k=lambda u:min(.35,.045/np.linalg.norm(u-b)); s,e=b+(a-b)*k(a),b+(c-b)*k(c); q+=[s*(1-t)**2+b*2*t*(1-t)+e*t*t for t in(0,.25,.5,.75,1)]
         Pc=np.array(q+q[:1])
     l=np.r_[0,np.cumsum(np.linalg.norm(np.diff(Pc,axis=0),axis=1))]; t=np.linspace(0,l[-1],n+1)[:-1] if closed else np.linspace(0,l[-1],n); return np.stack([np.interp(t,l,Pc[:,k]) for k in range(Pc.shape[1])],1)
-def arch(B,f,w,wr,ra,W2,kind='paint',deep=.42,bolts=False,out=.014,whole=None): # a folded lip round the wheel opening and a clean black liner behind it
-    th=np.linspace(-.42,PI+.42,96); c,s=np.cos(th),np.sin(th); y=wr+(ra+.052)*s; z=w+(ra+.052)*c; p,ok=hit(f,np.stack([0*y,y,z],1),(1,0,0),W2+.25,420); ok&=p[:,0]>W2*.62
+def arch(B,f,w,wr,ra,W2,kind='paint',deep=.42,bolts=False,out=.014,whole=None,rim=.050): # a folded lip round the wheel opening and a clean black liner behind it
+    th=np.linspace(-.42,PI+.42,96); c,s=np.cos(th),np.sin(th); y=wr+(ra+.052)*s; z=w+(ra+.052)*c; p,ok=hit(f,np.stack([0*y,y,z],1),(1,0,0),W2+.25,420); ok&=(p[:,0]>W2*.88)|((p[:,0]>W2*.62)&(s>.25))
     if ok.sum()<20: return
-    g=np.where(ok)[0]; a,b=g.min(),g.max()+1; x=gaussian_filter1d(fill(p,ok)[a:b,0],3); c,s=c[a:b],s[a:b]; pr=[(ra+.056,-.006),(ra+.050,out*.55),(ra+.036,out),(ra+.008,out),(ra-.004,out*.35),(ra-.009,-.012),(ra-.009,-.10)]; g=whole or (lambda x,y,z:f(x,y,z)); X=[gaussian_filter1d(fill(*hit(whole,np.stack([0*s,np.maximum(wr+max(r,ra-.004)*s,.0),w+max(r,ra-.004)*c],1),(1,0,0),W2+.25,700)),5,axis=0,mode='nearest')[:,0] if whole else x for r,_ in pr]; P=np.stack([np.stack([X[i]+dx,wr+r*s,w+r*c],1) for i,(r,dx) in enumerate(pr)]); B.two(grid(P,False,False,(0,wr,w)),kind)
+    g=np.where(ok)[0]; a,b=g.min(),g.max()+1; x=gaussian_filter1d(fill(p,ok)[a:b,0],3); c,s=c[a:b],s[a:b]; pr=[(ra+rim+.004,-.006),(ra+rim,out*.55),(ra+rim*.72,out),(ra+rim*.38,out*1.08),(ra+.007,out*.95),(ra-.002,out*.45),(ra-.007,-.012),(ra-.009,-.10),(ra-.009,-.22)]; g=whole or (lambda x,y,z:f(x,y,z)); X=[gaussian_filter1d(fill(*hit(whole,np.stack([0*s,np.maximum(wr+max(r,ra-.004)*s,.0),w+max(r,ra-.004)*c],1),(1,0,0),W2+.25,700)),5,axis=0,mode='nearest')[:,0] if whole else x for r,_ in pr]; P=np.stack([np.stack([X[i]+dx,wr+r*s,w+r*c],1) for i,(r,dx) in enumerate(pr)]); B.two(grid(P,False,False,(0,wr,w)),kind)
     B.two(move(lathe([(x.min()-.07,ra-.004),(W2-deep,ra-.004)],48,a0=th[a],a1=th[b-1]),(0,wr,w)),'under')
     if bolts:
         for i in np.linspace(6,len(x)-7,8).astype(int): B.two(bolt((x[i]+out,wr+(ra+.017)*s[i],w+(ra+.017)*c[i]),(1,0,0),.010),'steel')
@@ -52,7 +52,7 @@ def chain(p,r=.016): # links along a path, each turned a quarter from the last
 def trumpet(c,d,l,r): return turned([(0,.012),(l*.45,.016),(l*.72,r*.45),(l*.88,r*.72),(l,r),(l+.004,r*.98),(l*.9,r*.66),(l*.7,.012)],c,d,32,crease=2.6)
 def car_fittings(B,t,S,body,ra,win,ws,rw,pf,pr,yb,H,W2,wr,wz):
     f=body; ch='chrome'; z1=lambda x,y,u=0:face(f,np.atleast_1d(x).astype(float),np.atleast_1d(y).astype(float),1,u); z2=lambda x,y,u=0:face(f,np.atleast_1d(x).astype(float),np.atleast_1d(y).astype(float),-1,u)
-    for w in(wz,-wz): arch(B,f,w,wr,ra,W2,'trim' if t=='jeep' else 'paint',whole=lambda x,y,z:body(x,y,z,False),bolts=t=='jeep',out=.020 if t=='jeep' else .022)
+    for w in(wz,-wz): arch(B,f,w,wr,ra,W2,'trim' if t=='jeep' else 'paint',whole=lambda x,y,z:body(x,y,z,False),bolts=t=='jeep',out=.034 if t=='jeep' else .024 if t=='suv' else .010,rim=.066 if t=='jeep' else .054 if t=='suv' else .034)
     # rubber seals round every pane, bright strip along the window line
     for w in win: q=dense(w,110); B.two(tube(side(f,q[:,1],q[:,0],.001),.0085,8,closed=True,flat=(1,1.3)),'trim')
     for P,g in((ws,z1),(rw,z2)): q=dense(P,130); B.raw(tube(g(q[:,0],q[:,1],.002),.011,8,closed=True),'trim')
@@ -83,13 +83,13 @@ def car_fittings(B,t,S,body,ra,win,ws,rw,pf,pr,yb,H,W2,wr,wz):
         B.two(disc(z2([.62],[.40],.004)[0],(0,0,-1),.030,.008),'red')
     if t=='taxi': # chrome bumpers, bent round the corners in one piece
         for s in(1,-1):
-            a=np.linspace(-1.95,1.95,90); o=np.tile([0,.40,s*(H-.62)],(90,1)); d=np.stack([np.sin(a),0*a,s*np.cos(a)],1); p,ok=hit(lambda x,y,z:body(x,y,z,False),o,d,1.7,600); p=gaussian_filter1d(fill(p,ok),2,axis=0,mode='nearest'); B.raw(tube(p+d*.030,.058,16,flat=(.34,1)),ch); B.raw(tube(p+d*.050,.008,8),'trim')
+            a=np.linspace(-1.95,1.95,90); o=np.tile([0,.40,s*(H-.62)],(90,1)); d=np.stack([np.sin(a),0*a,s*np.cos(a)],1); p,ok=hit(lambda x,y,z:body(x,y,z,False),o,d,1.7,600); p=gaussian_filter1d(fill(p,ok),2,axis=0,mode='nearest'); k=A(p[:,2])>wz+ra+.07; p,d=p[k],d[k]; B.raw(tube(p+d*.030,.058,16,flat=(.34,1)),ch); B.raw(tube(p+d*.050,.008,8),'trim')
             for x in(-.42,.42): z=face(f,[x],[.40],s)[0,2]; B.raw(rbox((x,.415,z+s*.055),(.024,.092,.030),.018),ch)
         q=dense([(-.52,-.72),(.52,-.72),(.52,.14),(-.52,.14)],70); r=top(f,q[:,0],q[:,1]); yt=np.full(len(q),1.60); P=np.stack([q[:,0],yt,q[:,1]],1); B.raw(tube(P,.013,8,closed=True),ch); B.raw(tube(P+[0,.075,0],.013,8,closed=True),ch)
         for x,z in((-.5,-.68),(.5,-.68),(.5,.10),(-.5,.10),(0,-.72),(-.52,-.3),(.52,-.3)): y=top(f,[x*.98],[z])[0,1]; B.raw(bar((x,y-.02,z),(x,1.675,z),.010,8),ch)
         for x in np.linspace(-.42,.42,7): B.raw(bar((x,1.60,-.72),(x,1.60,-.42),.008,8),ch)
         c=top(f,[0],[1.86])[0]; B.raw(join(turned([(0,.028),(.012,.024),(.016,.010),(.05,.008),(.06,0)],c,(0,1,0),20),tube([c+[0,.055,.05],c+[0,.075,-.02],c+[0,.10,-.10]],[.004,.012,.003],10,flat=(2.2,.7))),ch)
-        for s in(-1,1): B.two(join(ring((.63,.705,2.052),.135,.010,'z',56,8),*[bolt((.63+np.cos(a)*.143,.705+np.sin(a)*.143,2.045),(0,0,1),.007) for a in(.8,2.35,3.9,5.5)]),ch) if s>0 else None
+        for s in(-1,1): pass
     if t=='suv':
         for z in(.08,-.45,-.98,-1.50): B.raw(bar((-.70,1.918,z),(.70,1.918,z),.014,10),ch)
         for z in np.linspace(-.74,.74,19): B.two(rbox((1.03,.388,z),(.075,.007,.012),.004),'trim')
@@ -119,7 +119,7 @@ def auto_fittings(B,tb,cp):
     B.two(spring((.105,.34,1.12),(.10,.64,1.02),.032,.0065,7),'steel'); B.two(bar((.105,.30,1.12),(.10,.68,1.01),.014),'chrome'); B.two(bolt((.10,.30,1.12),(1,0,0),.026,.03),'chrome')
     for q,k in((.753,'cream'),(1.245,'cream')): p=dense([(-.59,-.93 if q<1 else -1.0),(.59,-.93 if q<1 else -1.0),(.59,-.45 if q<1 else -.90),(-.59,-.45 if q<1 else -.90)],80); B.raw(tube(np.stack([p[:,0],0*p[:,0]+q,p[:,1]],1),.008,8,closed=True),k)
     for v in np.linspace(-.40,.40,5): B.raw(tube([(v,.755,-.92),(v,.757,-.70),(v,.750,-.47)],.0045,6),'trim'); B.raw(tube([(v,.80,-.886),(v,1.0,-.884),(v,1.22,-.888)],.0045,6),'trim')
-    B.two(flap(.62,.20,-1.27,.075,.10),'trim'); plate(B,(0,.60,-1.452),-1,'TN 04 A 0786',True); B.raw(ring((0,.80,1.325),.118,.009,'z',48,8),'chrome');
+    B.two(flap(.62,.20,-1.27,.075,.10),'trim'); plate(B,(0,.60,-1.452),-1,'TN 04 A 0786',True); 
     q=dense([(.56,.69),(.68,.69),(.68,.87),(.56,.87)],48); B.two(tube(np.stack([q[:,0],q[:,1],0*q[:,0]-1.450],1),.007,8,closed=True),'chrome'); B.two(disc((.42,.52,-1.425),(0,0,-1),.028,.010),'red')
     w=turned([(-.02,.045),(.0,.045),(.012,.035),(.012,0)],(-.70,.72,-1.02),(-1,0,0),24); B.raw(w,'trim')
 def scooter_fittings(B,bd):
@@ -128,7 +128,7 @@ def scooter_fittings(B,bd):
     B.two(turned([(0,.024),(.012,.024),(.018,.018),(.018,0)],(.362,1.055,.300),(1,0,-.2),20),'chrome'); B.two(join(tube(arc([(.215,1.045,.345),(.235,1.035,.385),(.36,1.028,.355)]),.0065,10,flat=(.7,1.2)),turned([(0,.008),(.006,.010),(.016,.008),(.018,0)],(.362,1.028,.354),(1,0,-.1),12)),'chrome'); B.two(rbox((.205,1.058,.335),(.028,.022,.026),.008),'trim'); B.two(rbox((.212,1.075,.312),(.008,.006,.006),.003),'red')
     for s,e in((-1,.05),(1,.03),(1,.07)): B.raw(tube(arc([(s*.19,1.04,.36),(s*(.17+e),.99,.44),(s*.05,.90,.475),(s*.03,.74,.50)]),.0045,8),'trim')
     c=np.array([0,1.128,.350]); n=np.array([0,.86,-.51]); B.raw(turned([(-.05,.040),(0,.050),(.012,.052),(.018,.046),(.013,.043)],c,n,40),'chrome'); B.raw(disc(c+n*.008,n,.044,.003,40),'gauge'); u=np.array([1.,0,0]); v=np.cross(n,u); B.raw(join(*[bar(c+n*.013+(np.cos(a)*u+np.sin(a)*v)*.036,c+n*.013+(np.cos(a)*u+np.sin(a)*v)*(.030 if k%2 else .026),.0011,5) for k,a in enumerate(np.linspace(-.6,PI+.6,13))],turned([(0,.005),(.005,.004),(.005,0)],c+n*.011,n,12)),'trim'); B.raw(bar(c+n*.014,c+n*.014+(np.cos(2.5)*u+np.sin(2.5)*v)*.031,.0016,6),'red')
-    B.raw(ring((0,1.045,.523),.082,.009,'z',52,10),'chrome')
+    pass
     for y in np.linspace(.80,.90,6): x=np.linspace(-.065,.065,12); B.raw(tube(face(f,x,0*x+y,1,.004),.0045,6),'trim')
     B.raw(emblem(face(f,[0.],[.72],1,.004)[0],(0,.3,1),.034),'chrome')
     for x in np.linspace(-.125,.125,7): B.raw(tube([(x,.371,-.12),(x,.372,.10),(x,.372,.34)],.0065,8),'rubber')
@@ -138,7 +138,7 @@ def scooter_fittings(B,bd):
     B.two(spring((.150,.34,-.70),(.125,.66,-.60),.030,.0065,8),'chrome'); B.two(bar((.150,.32,-.70),(.125,.70,-.59),.012),'steel'); B.two(bolt((.082,.32,-.70),(1,0,0),.018,.02),'chrome')
     B.raw(tube(arc([(-.145,.80,-.40),(-.128,.900,-.40),(.128,.900,-.40),(.145,.80,-.40)]),.010,10,flat=(.6,1.5)),'trim')
     for z in np.linspace(-.52,-.36,5): y=np.linspace(.70,.76,7); B.two(tube(side(f,y,0*y+z,.002),.0045,6),'trim')
-    plate(B,(0,.56,-1.046),-1,'TN 09/H 1104',False,.11,.062); a=np.arange(40)/40*2*PI; B.raw(tube(np.stack([np.cos(a)*.088,.72+np.sin(a)*.053,-1.0-.012*np.cos(a*2)*0-.004+0*a],1),.007,8,closed=True),'chrome')
+    plate(B,(0,.56,-1.046),-1,'TN 09/H 1104',False,.11,.062); a=np.arange(40)/40*2*PI; B.raw(tube(gaussian_filter1d(face(f,np.cos(a)*.090,.72+np.sin(a)*.055,-1,.008),1.5,axis=0,mode='wrap'),.0065,8,closed=True),'chrome')
     B.raw(join(bar((-.09,.56,-1.0),(-.09,.68,-.93),.008),bar((.09,.56,-1.0),(.09,.68,-.93),.008)),'trim'); B.raw(rbox((0,.40,-1.02),(.085,.085,.006),.004),'trim')
     B.raw(tube(arc([(-.05,.62,.445),(-.05,.60,.40),(.05,.60,.40),(.05,.62,.445)]),.006,8),'chrome')
 def truck_fittings(B,cab):
@@ -177,7 +177,7 @@ def bus_fittings(B,bd):
     z=np.linspace(-4.0,3.75,60); B.two(tube(side(f,0*z+2.68,z,.004),.014,8),'chrome'); 
     for a,b in((-1.86,2.06),(3.54,3.72),(-3.95,-3.34)): z=np.linspace(a,b,24); B.two(tube(side(f,0*z+.86,z,.004),.022,8,flat=(1.5,.7)),'trim')
     a=np.arange(48)/48*2*PI
-    for x,y,r in((.92,.98,.150),(.62,.94,.093)): B.two(tube(face(f,x+np.cos(a)*r,y+np.sin(a)*r,1,.008,3.0),.013,8,closed=True),'chrome')
+    for x,y,r in((.62,.94,.086),): B.two(tube(face(f,x+np.cos(a)*r,y+np.sin(a)*r,1,.008,3.0),.013,8,closed=True),'chrome')
     B.two(rbox((1.42,2.25,4.318),(.075,.21,.004),.003),'mirror'); p=face(f,np.array([-1.0,-1.0]),np.array([1.0,3.0]),-1,.07,-3.0)
     for x in(-1.12,-.80): y=np.linspace(.85,3.0,20); q=face(f,0*y+x,y,-1,.075,-3.0); e=np.array([[x,3.20,-3.95],[x,3.18,-3.6]]); B.raw(tube(np.concatenate([q,e]),.016,10),'steel')
     for y in np.linspace(.95,2.95,9): q=face(f,np.array([-1.12,-.80]),np.array([y,y]),-1,.075,-3.0); B.raw(tube(q,.013,8),'steel')
