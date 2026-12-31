@@ -66,7 +66,7 @@ const Clip = {
   ready() { if (this.raw && Snd.ac) { const r = this.raw; this.raw = null; Snd.ac.decodeAudioData(r, b => this.buf = b, () => { }); } }
 };
 const Own = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? Promise.all([
-  fetch('my-audio/throw.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => { Clip.raw = b; Clip.ready(); }).catch(() => { }),
+  fetch('my-audio/throw.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => { Clip.raw = b; Clip.got = !!b; Clip.ready(); }).catch(() => { }),
   fetch('my-audio/drive.mp3').then(r => r.ok ? r.blob() : null).then(b => { if (b) Drive.list.push({ name: 'Saajna', blob: b }); }).catch(() => { })
 ]) : Promise.resolve();
 const Radio = {
