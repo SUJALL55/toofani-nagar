@@ -49,3 +49,5 @@ body:has(#menu:not([hidden])) #touch{display:none}
 .turned{--il:env(safe-area-inset-top,0px);--ir:env(safe-area-inset-bottom,0px);--it:env(safe-area-inset-right,0px);--ib:env(safe-area-inset-left,0px)}
 .turned body{position:fixed;left:0;top:0;width:calc(var(--vw)*100);height:calc(var(--vh)*100);transform-origin:0 0;transform:translateX(calc(var(--vh)*100)) rotate(90deg)}
 #homescreen{background:rgba(43,15,51,.55);border-radius:8px;padding:9px 13px;max-width:46ch!important}#homescreen b{color:#ffd75e}
+
+#gfx{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}#gfx b{font-size:17px}#gfx span{display:flex;border-radius:12px;overflow:hidden;background:#07494b}#gfx button,.short #gfx button{min-height:44px;padding-inline:20px;border-radius:0;box-shadow:none;background:transparent;color:#fff;font-size:16px}#gfx button:active{transform:none}#gfx button:hover{background:var(--teal)}#gfx button[aria-pressed=true]{background:#ffd75e;color:#2b0f33}#gfx button:focus-visible{outline:3px solid #fff;outline-offset:-4px}#gfx small{flex-basis:100%;font-size:14px;max-width:52ch}

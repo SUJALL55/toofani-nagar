@@ -6,7 +6,7 @@ const Air = (() => {
   const quad = n => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n; return g; }, rows = (n, f) => { const a = new Float32Array(n * 4); for (let i = 0; i < n; i++) a.set(f(i), i * 4); return new THREE.InstancedBufferAttribute(a, 4); }, R = Math.random;
   const over = { transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
   // ---- dust, leaves, fireflies: one box of them travels with the camera and wraps round
-  const N = ASSETS.low ? 170 : ASSETS.small ? 420 : 900, g = quad(N); g.setAttribute('aS', rows(N, i => [R(), R(), R(), i / N]));
+  const N = ASSETS.low ? 170 : ASSETS.mid ? 420 : 900, g = quad(N); g.setAttribute('aS', rows(N, i => [R(), R(), R(), i / N]));
   const m = new THREE.ShaderMaterial(Object.assign({ uniforms: { t: T, sunD, sunC, amb, day, dry, green }, vertexShader: `attribute vec4 aS;uniform float t,day,dry,green;uniform vec3 sunD;varying vec2 q;varying vec4 k;varying float vf;
       void main(){float id=aS.w,r=fract(id*917.3),kind=id<.62?0.:id<.80?1.:2.;vec3 S=kind==0.?vec3(26.,9.,26.):vec3(44.,11.,44.),w=kind==0.?vec3(.35,.05,.18):vec3(.8,-.62-r*.3,.35),p=aS.xyz*S+w*t;
         if(kind==2.){S=vec3(46.,3.2,46.);p=aS.xyz*S+vec3(sin(t*.5+r*40.)*1.6,sin(t*.8+r*70.)*.4,cos(t*.43+r*90.)*1.6);}
@@ -21,7 +21,7 @@ const Air = (() => {
         float c=exp(-l*26.),h=exp(-l*4.5);gl_FragColor=vec4((vec3(11.,14.,2.6)*c+vec3(.5,.7,.08)*h)*k.w*k.z*(1.-l),0.);}` }, over)), air = new THREE.Mesh(g, m); air.frustumCulled = false; air.renderOrder = 18; scene.add(air);
 
   // ---- the fountain. Drops leave the nozzles, rise and fall by plain ballistics, over and over
-  const FX0 = PLACE.fountain[0], FZ0 = PLACE.fountain[1], GR = 9.8, D = ASSETS.low ? 420 : ASSETS.small ? 1100 : 2600;
+  const FX0 = PLACE.fountain[0], FZ0 = PLACE.fountain[1], GR = 9.8, D = ASSETS.low ? 420 : ASSETS.mid ? 1100 : 2600;
   // jets: [start radius, start height, speed out, speed up, landing height]
   const drop = i => { const u = i % 10; return u < 4 ? 0 : u < 8 ? 1 : 2; }, fg = quad(D); fg.setAttribute('aS', rows(D, i => [R(), drop(i) === 1 ? (i * 7 % 12) / 12 : R(), R(), drop(i)]));
   const JET = `attribute vec4 aS;uniform float t;varying vec2 q;varying vec4 k;varying vec3 vC;uniform vec3 sunD,sunC,amb;uniform float day;
@@ -37,7 +37,7 @@ const Air = (() => {
   const lensU = Object.assign({ D: { value: null }, P: { value: new THREE.Vector4() }, res: { value: new THREE.Vector2() } }, uni), lensO = { transparent: true, depthTest: false, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }, HID = 'uniform sampler2D D;uniform vec4 P;uniform vec2 res;bool hid(float z){return P.x/(P.y-texture2D(D,gl_FragCoord.xy/res).x*P.z)<z-.10;}';
   const lensM = new THREE.ShaderMaterial(Object.assign({ uniforms: lensU, vertexShader: sheetV.replace('varying vec2 u;', 'varying vec2 u;varying float vz;').replace(/}$/, 'vz=-(viewMatrix*vec4(vP,1.)).z;}'), fragmentShader: 'uniform float t;varying vec2 u;varying float vz;' + HID + NS + 'void main(){if(hid(vz))discard;float f=fall(u),gap=smoothstep(.30,.52,f+.30-u.y*.34);vec2 g=vec2(fall(u+vec2(.004,0.))-f,fall(u+vec2(0.,.03))-f);gl_FragColor=vec4(g*vec2(.30,.16)*gap/max(vz*.14,1.),0.,0.);}' }, lensO));
   // some of the drops are big enough to act as little lenses: the world is upside down inside them
-  const LD = ASSETS.low ? 0 : ASSETS.small ? 160 : 420, lg = quad(LD); lg.setAttribute('aS', rows(Math.max(1, LD), i => [R(), drop(i) === 1 ? (i * 7 % 12) / 12 : R(), R(), drop(i)]));
+  const LD = ASSETS.low ? 0 : ASSETS.mid ? 160 : 420, lg = quad(LD); lg.setAttribute('aS', rows(Math.max(1, LD), i => [R(), drop(i) === 1 ? (i * 7 % 12) / 12 : R(), R(), drop(i)]));
   const lensD = new THREE.Mesh(lg, new THREE.ShaderMaterial(Object.assign({ uniforms: lensU, vertexShader: JET + 'varying float vz;void main(){vec3 p,v;float a;path(p,v,a);vec4 h=viewMatrix*vec4(p,1.);float s=.030+.030*aS.z;h.xy+=position.xy*s*vec2(1.,1.35);q=position.xy;vz=-h.z;k=vec4(s,0.,0.,0.);vC=vec3(0.);gl_Position=projectionMatrix*h;}', fragmentShader: 'varying vec2 q;varying vec4 k;varying vec3 vC;varying float vz;' + HID + 'void main(){float l=dot(q,q);if(l>1.||hid(vz))discard;gl_FragColor=vec4(-q*sqrt(1.-l*.7)*k.x*1.5/max(vz,.8),0.,0.);}' }, lensO))); lensD.frustumCulled = false;
   const lens = new THREE.Scene(), wet = []; lens.autoUpdate = false; if (LD) lens.add(lensD); for (const g of SH) { const a = new THREE.Mesh(g, sheetM), b = new THREE.Mesh(g, lensM); for (const o of [a, b]) { o.position.set(FX0, 0, FZ0); o.updateMatrixWorld(); } a.renderOrder = 17; scene.add(a); lens.add(b); wet.push(a); }
   // lamps under the water, dark by day

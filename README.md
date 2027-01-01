@@ -17,6 +17,26 @@ python3 -m http.server 8080 --bind 127.0.0.1
 
 Then open http://localhost:8080. Opening `index.html` directly will not work, because the models load over HTTP.
 
+## Graphics levels
+
+Choose a level on the start or pause screen. The first visit picks one from the graphics chip.
+
+| Level | For | What it draws |
+|---|---|---|
+| Low | Older laptops, Intel HD/UHD graphics, 4 GB of memory | Lighter models, 720p picture, simple shadows, shorter view |
+| HDRI | Most newer laptops | High-range sky lighting, reflections, glow, full surface textures |
+| Ultra | Gaming laptops and Apple M chips | Full models, sharpest shadows, longest reflections, biggest crowds |
+
+If a level crashes, the next visit starts one level lower. The game needs WebGL 2: if the start button says "3D is switched off", turn on graphics acceleration in the browser settings.
+
+## Physics and light
+
+- Springs and dampers at every wheel: bodies dive, squat, lean and bounce through potholes and craters
+- Ground that keeps tyre ruts, footprints, skid marks and blast craters (HDRI and Ultra)
+- Sea surface solved as a wave field: hulls, swimmers and rain push it, and waves bounce off the sea wall (HDRI and Ultra)
+- Light beams in the air from the sun, lamps and headlights, and signs that light nearby walls (HDRI and Ultra)
+- Slow motion on `Z`, and for a moment in big crashes, explosions, takedowns and dives
+
 ## Phones
 
 It also runs in Chrome on Android and Safari on iPhone, with on-screen controls. Phones always play in landscape. Android goes full screen on the first tap. Phones download lighter files (about 24 MB instead of 66 MB). On iPhone, use **Share, then Add to Home Screen** to play without the browser bar.

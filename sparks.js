@@ -1,7 +1,7 @@
 // Toofan Nagar: crash particles. Sparks are hot metal: they start white, cool through orange to dull red, leave streaks,
 // fall, and skip along the ground. With them go glass, paint flakes and bits of trim that tumble, bounce and come to rest.
 const Crash = (() => {
-  const N = ASSETS.low ? 260 : ASSETS.small ? 520 : 1100, M = ASSETS.low ? 60 : ASSETS.small ? 140 : 320, S = [], D = [], R = (a, b) => a + Math.random() * (b - a), v3 = () => new THREE.Vector3();
+  const N = ASSETS.low ? 260 : ASSETS.mid ? 520 : 1100, M = ASSETS.low ? 60 : ASSETS.mid ? 140 : 320, S = [], D = [], R = (a, b) => a + Math.random() * (b - a), v3 = () => new THREE.Vector3();
   const g = new THREE.InstancedBufferGeometry(), at = {}; for (const [k, n] of [['aP', 4], ['aV', 4], ['aC', 4]]) { at[k] = new THREE.InstancedBufferAttribute(new Float32Array(N * n), n).setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, at[k]); } g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = 0;
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
     vertexShader: `attribute vec4 aP,aV,aC;varying vec2 q;varying vec4 vC;void main(){ // aP: place, width. aV: velocity, streak seconds. aC: colour, strength

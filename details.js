@@ -3,7 +3,7 @@
 // Window shapes match the painted window grid: one opening in every 3.2 m square of wall.
 const DETAIL = {
   shapes() {
-    const mk = (f, reach, cast = true, ff, lod = 34) => { const c = new Copies(solo(f), ff ? solo(ff) : null, MAT.scenery, lod, cast); c.reach = reach * (ASSETS.small ? .7 : 1); return c; }, W = '#ffffff', WD = '#8a6540', IR = '#23262e';
+    const mk = (f, reach, cast = true, ff, lod = 34) => { const c = new Copies(solo(f), ff ? solo(ff) : null, MAT.scenery, lod, cast); c.reach = reach * (ASSETS.low ? .55 : ASSETS.mid ? .8 : 1); return c; }, W = '#ffffff', WD = '#8a6540', IR = '#23262e';
     return {
       // homes: timber frame, sill on brackets, sun hood
       frame: mk(g => { for (const s of [-1, 1]) { g.box(s * .76, 1.7, .06, .11, 1.74, .14, W); g.box(s * .55, .66, .15, .07, .16, .2, '#cfc2ae'); } g.box(0, 2.55, .06, 1.62, .11, .14, W); g.box(0, 1.7, .05, .06, 1.62, .09, W); g.box(0, 2.02, .05, 1.46, .05, .08, W); g.box(0, .8, .14, 1.86, .09, .3, '#d6cab8'); g.box(0, 2.78, .33, 1.98, .08, .68, '#d6cab8', .13); for (const s of [-1, 1]) g.box(s * .82, 2.66, .2, .07, .14, .38, '#cfc2ae'); }, 125, true, g => { for (const s of [-1, 1]) g.box(s * .76, 1.7, .06, .11, 1.74, .14, W); g.box(0, .8, .14, 1.86, .09, .3, '#d6cab8'); g.box(0, 2.78, .33, 1.98, .08, .68, '#d6cab8', .13); }, 48),

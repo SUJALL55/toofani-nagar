@@ -76,7 +76,7 @@ const cows = [], Cattle = (() => {
       if (c.t < 0) { c.t = 4 + Math.random() * 7; c.go = Math.random() < .42 ? 3 + Math.random() * 4 : 0; c.th = c.h + (Math.random() - .5) * 3; c.act = c.go ? 0 : [1, 2, 2, 0][Math.random() * 4 | 0]; c.lk = (Math.random() - .5) * 1.6; }
       if (c.go > 0) { c.go -= dt; c.act = 0; } const near = !RIG.P.car && hyp(c.x - RIG.P.x, c.z - RIG.P.z) < 6; if (near && c.act !== 1) c.lk = clamp(angDiff(Math.atan2(RIG.P.x - c.x, RIG.P.z - c.z), c.h), -1.1, 1.1); else if (c.go > 0) c.lk = clamp(angDiff(c.th, c.h), -.6, .6);
       c.v = lerp(c.v, c.go > 0 && c.low < .3 ? .85 : 0, Math.min(1, dt * 2)); c.h += clamp(angDiff(c.th, c.h), -.45 * dt, .45 * dt) * c.v / .85; c.x += Math.sin(c.h) * c.v * dt; c.z += Math.cos(c.h) * c.v * dt; if (pushOut(c, 1)) c.th = c.h + 2;
-      const g = onKerb(c.x, c.z) ? .22 : 0; c.y = lerp(c.y === undefined ? g : c.y, g, Math.min(1, dt * 5)); c.root.position.set(c.x, c.y, c.z); c.root.rotation.y = c.h; c.root.visible = d < 170; if (d < 110) pose(c, c.v, dt); const f = d > (ASSETS.low ? 9 : ASSETS.small ? 16 : 26); c.m[0].visible = !f; c.m[1].visible = f;
+      const g = onKerb(c.x, c.z) ? .22 : 0; c.y = lerp(c.y === undefined ? g : c.y, g, Math.min(1, dt * 5)); c.root.position.set(c.x, c.y, c.z); c.root.rotation.y = c.h; c.root.visible = d < 170; if (d < 110) pose(c, c.v, dt); const f = d > (ASSETS.low ? 9 : ASSETS.mid ? 16 : 26); c.m[0].visible = !f; c.m[1].visible = f;
     }
   };
 })();

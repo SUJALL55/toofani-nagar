@@ -30,7 +30,7 @@
       <button class="car main" data-k="KeyW">Gas</button><button class="car a" data-k="KeyS">Brake</button><button class="car b" data-k="Space">Drift</button><button class="car c" data-k="KeyH">Horn</button>
       <button id="tuse" data-k="KeyE" hidden></button>
     </div>
-    <div id="tools"><button id="tpause">Pause</button><button data-k="KeyM">Map</button><button class="car" data-k="KeyR">Radio</button><button class="car" data-k="KeyN">Next song</button><button class="auto" data-k="KeyT">Fare</button></div>
+    <div id="tools"><button id="tpause">Pause</button><button data-k="KeyM">Map</button><button class="car" data-k="KeyR">Radio</button><button class="car" data-k="KeyN">Next song</button><button class="auto" data-k="KeyT">Fare</button><button data-k="KeyZ">Slow</button></div>
   </div>
 </div>
 <div id="talk" hidden><b></b><p></p><span class="keys">Press E or tap</span><span class="thumbs">Tap to continue</span></div>
@@ -40,17 +40,18 @@
   <section>
     <h1><span lang="hi">तूफ़ान नगर</span>Toofan Nagar</h1>
     <p id="blurb">You are Chiku, tiffin runner, part-time auto driver and full-time headache for Gullu Seth, who wants to flatten the old bazaar. Six cities, seven bridges, all open. Take any wheels you like.</p>
-    <div id="go"><button id="play">Loading the city</button><button id="fresh" class="alt" hidden>New game</button><button id="models" class="alt" hidden>3D models</button><button id="mute" class="alt">Sound: on</button><button id="gore" class="alt">Blood: on</button><button id="gfx" class="alt" hidden>Graphics: high</button><button id="songs" class="alt">Add my songs</button><button id="nosongs" class="alt" hidden>Remove songs</button><input id="pick" type="file" accept="audio/*" multiple hidden></div>
+    <div id="go"><button id="play">Loading the city</button><button id="fresh" class="alt" hidden>New game</button><button id="models" class="alt" hidden>3D models</button><button id="mute" class="alt">Sound: on</button><button id="gore" class="alt">Blood: on</button><button id="songs" class="alt">Add my songs</button><button id="nosongs" class="alt" hidden>Remove songs</button><input id="pick" type="file" accept="audio/*" multiple hidden></div>
+    <div id="gfx" role="group" aria-label="Graphics level"><b>Graphics</b><span><button>Low</button><button>HDRI</button><button>Ultra</button></span><small id="gfxnote" role="status"></small></div>
     <p id="songnote" role="status" hidden></p>
     <p id="homescreen" hidden><b>Full screen on iPhone:</b> in Safari tap Share, then Add to Home Screen. Open the game from that icon and the browser bar is gone.</p>
     <dl>
       <div><dt>W A S D</dt><dd>Move and drive</dd></div><div><dt>Mouse</dt><dd>Look around</dd></div><div><dt>E</dt><dd>Enter, exit, boats, chai</dd></div><div><dt>F / click</dt><dd>Punch</dd></div><div><dt>X</dt><dd>Take someone down</dd></div>
       <div><dt>Q</dt><dd>Throw chappal</dd></div><div><dt>Shift</dt><dd>Sprint</dd></div><div><dt>Space</dt><dd>Jump, handbrake</dd></div><div><dt>H, R, N</dt><dd>Horn, radio, next song</dd></div>
-      <div><dt>T</dt><dd>Fares, in an auto</dd></div><div><dt>M</dt><dd>Map and trains</dd></div><div><dt>C, P</dt><dd>Camera, pause</dd></div><div><dt>B</dt><dd>Fly with the birds</dd></div><div><dt>K</dt><dd>Show skeletons and IK</dd></div><div><dt>G, J</dt><dd>Film effects, motion blur</dd></div><div><dt>V, L, I</dt><dd>Depth, shadows, stats</dd></div>
+      <div><dt>T</dt><dd>Fares, in an auto</dd></div><div><dt>M</dt><dd>Map and trains</dd></div><div><dt>C, P</dt><dd>Camera, pause</dd></div><div><dt>B</dt><dd>Fly with the birds</dd></div><div><dt>K</dt><dd>Show skeletons and IK</dd></div><div><dt>G, J</dt><dd>Film effects, motion blur</dd></div><div><dt>Z</dt><dd>Slow motion</dd></div><div><dt>V, L, I</dt><dd>Depth, shadows, stats</dd></div>
     </dl>
   </section>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="load.js?v=31"></script>
+<script src="load.js?v=33"></script>
 </body>
 </html>

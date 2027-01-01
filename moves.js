@@ -73,7 +73,7 @@ const Moves = (() => {
 // ---------- what lies under the surface ----------
 // People, boats and jetties are drawn once more on their own; the sea then bends, tints and dims that picture by how much water is in the way.
 const Under = (() => {
-  const LAYER = 6, S = ASSETS.small ? .6 : 1, on = !ASSETS.low; let rt = null, W = 0, H = 0; const size = new THREE.Vector2(), col = new THREE.Color();
+  const LAYER = 6, S = ASSETS.mid ? .6 : 1, on = !ASSETS.low; let rt = null, W = 0, H = 0; const size = new THREE.Vector2(), col = new THREE.Color();
   return {
     draw(R, scene, cam, show, things) {
       const U = UNDERU; U.uOn.value = 0; if (!on || !show) return; R.getDrawingBufferSize(size); const w = Math.max(2, size.x * S | 0), h = Math.max(2, size.y * S | 0);
